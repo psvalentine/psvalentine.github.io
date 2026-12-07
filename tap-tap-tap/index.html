@@ -432,6 +432,7 @@
       let lastCountdownTick = null;
       let gameState = 'menu';
       let bestScore = readBestScore();
+      let savedProgress = readSavedProgress();
       const savedSoundSettings = readSoundSettings();
       let soundEnabled = savedSoundSettings.enabled;
       let soundVolume = savedSoundSettings.volume;
@@ -448,6 +449,41 @@
       function saveBestScore(value) {
         try { localStorage.setItem('taptaptap-best', String(value)); }
         catch (_) { /* Игра работает и без localStorage. */ }
+      }
+
+      function readSavedProgress() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('taptaptap-progress') || 'null');
+          if (!saved || !Number.isSafeInteger(saved.level) || saved.level < 2 ||
+              !Number.isSafeInteger(saved.score) || saved.score < 0) return null;
+          return { level: saved.level, score: saved.score };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveProgress(nextLevel, currentScore) {
+        const checkpoint = { level: nextLevel, score: currentScore };
+        try {
+          localStorage.setItem('taptaptap-progress', JSON.stringify(checkpoint));
+          savedProgress = checkpoint;
+          updateStartButton();
+          return true;
+        } catch (_) {
+          savedProgress = null;
+          return false;
+        }
+      }
+
+      function clearProgress() {
+        savedProgress = null;
+        try { localStorage.removeItem('taptaptap-progress'); }
+        catch (_) { /* Без localStorage игра продолжает работать в обычном режиме. */ }
+        updateStartButton();
+      }
+
+      function updateStartButton() {
+        $('startBtn').textContent = savedProgress ? 'Продолжить' : 'Начать игру';
       }
 
       function readSoundSettings() {
@@ -706,6 +742,7 @@
 
       function startNewGame() {
         stopTimer();
+        clearProgress();
 
         if (soundEnabled && soundVolume > 0) prepareAudio();
         level = 1;
@@ -734,6 +771,8 @@
         stopTimer();
         const bonus = Math.max(0, Math.round(timeLeft) * 10);
         score += bonus;
+
+        saveProgress(level + 1, score);
         gameState = 'levelComplete';
         $('passedLevel').textContent = 'Уровень ' + level + ' завершён';
         $('passedScore').textContent = score;
@@ -744,6 +783,7 @@
       function finishGame(reason) {
         if (gameState !== 'playing') return;
         stopTimer();
+        clearProgress();
         gameState = 'gameOver';
         $('gameOverReason').textContent = reason === 'red'
           ? 'Ты нажал на красный круг'
@@ -777,7 +817,18 @@
         startTimer();
       }
 
-      $('startBtn').addEventListener('click', startNewGame);
+      $('startBtn').addEventListener('click', () => {
+        if (savedProgress) {
+          stopTimer();
+          if (soundEnabled && soundVolume > 0) prepareAudio();
+          level = savedProgress.level;
+          score = savedProgress.score;
+          updateScore();
+          startLevel();
+        } else {
+          startNewGame();
+        }
+      });
       $('pauseBtn').addEventListener('click', pauseGame);
       $('continueBtn').addEventListener('click', resumeGame);
       $('soundEnabled').addEventListener('change', (event) => {
@@ -817,6 +868,7 @@
       window.addEventListener('orientationchange', scheduleTargetRelayout, { passive: true });
 
       $('menuBest').textContent = bestScore;
+      updateStartButton();
       updateSoundControls();
     })();
   </script>
