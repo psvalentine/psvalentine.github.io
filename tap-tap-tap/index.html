@@ -220,6 +220,7 @@
     .target:active { scale: .86; filter: brightness(1.45); }
     .target:focus-visible, button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
     .game-footer { flex: 0 0 auto; display: flex; justify-content: center; gap: 12px; color: var(--muted); font-size: .8rem; text-align: center; }
+    .game-footer .game-legend { margin-top: 0; }
 
     /* Настройки звука в меню паузы */
     .audio-settings {
@@ -358,7 +359,12 @@
       </header>
       <div id="playfield" class="playfield" aria-label="Игровое поле">
       </div>
-      <footer class="game-footer"><span>Синие + очки · Красные = конец игры</span></footer>
+      <footer class="game-footer">
+        <div class="legend game-legend" aria-label="Правила: нажимать на синие круги, избегать красных">
+          <span class="legend-item"><i class="legend-dot blue" aria-hidden="true"></i> Нажимать</span>
+          <span class="legend-item"><i class="legend-dot red" aria-hidden="true"></i> Избегать</span>
+        </div>
+      </footer>
     </section>
 
     <section id="pauseScreen" class="screen center-screen">
