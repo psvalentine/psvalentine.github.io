@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1d31">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2249%22 fill=%22%23102941%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2236%22 fill=%22none%22 stroke=%22%2358d1ff%22 stroke-width=%2218%22/%3E%3C/svg%3E">
+  <meta name="description" content="Тап Тап Тап — простая игра на реакцию. Нажимай на синие круги и избегай красных.">
+  <title>Тап Тап Тап</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1d31;
+      --panel: #102941;
+      --panel-light: #173750;
+      --blue: #58d1ff;
+      --red: #fa4760;
+      --green: #68e0a0;
+      --text: #f5f9ff;
+      --muted: #9eb2c6;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; min-height: 100%; margin: 0; }
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      min-height: 100dvh;
+      padding: 16px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% -10%, rgba(88, 209, 255, .15), transparent 55%),
+        radial-gradient(ellipse at 100% 100%, rgba(88, 209, 255, .07), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    button { font: inherit; }
+    .app {
+      position: relative;
+      width: min(100%, 780px);
+      height: min(850px, calc(100vh - 32px));
+      height: min(850px, calc(100svh - 32px));
+      height: min(850px, calc(100dvh - 32px));
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid rgba(165, 205, 235, .13);
+      border-radius: 28px;
+      background: linear-gradient(160deg, rgba(19, 48, 72, .98), rgba(8, 25, 43, .99));
+      box-shadow: 0 28px 90px rgba(0, 0, 0, .38);
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      min-width: 0;
+      min-height: 0;
+      padding: clamp(22px, 5vw, 46px);
+    }
+    .screen.active { display: flex; }
+    .center-screen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .center-screen::-webkit-scrollbar { display: none; }
+    .center-screen > * { flex-shrink: 0; }
+
+    .brand-mark {
+      width: 92px;
+      height: 92px;
+      margin-bottom: 24px;
+      border: 18px solid var(--blue);
+      border-radius: 50%;
+      box-shadow: 0 0 36px rgba(88, 209, 255, .18), inset 0 0 22px rgba(88, 209, 255, .2);
+      animation: float 2.8s ease-in-out infinite;
+    }
+    .brand-mark.danger {
+      border-color: var(--red);
+      box-shadow: 0 0 36px rgba(250, 71, 96, .2), inset 0 0 22px rgba(250, 71, 96, .2);
+    }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2.25rem, 8vw, 4rem); line-height: 1.05; letter-spacing: -.055em; }
+    .subtitle { margin-top: 12px; color: var(--blue); font-size: clamp(1rem, 3vw, 1.3rem); }
+    .instructions {
+      max-width: 430px;
+      margin: 30px 0 26px;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 1rem;
+    }
+    .instructions strong { color: var(--text); }
+    .legend { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 4px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 9px; color: var(--muted); font-size: .9rem; }
+    .legend-dot { width: 15px; height: 15px; border-radius: 50%; }
+    .legend-dot.blue { background: var(--blue); box-shadow: 0 0 12px rgba(88,209,255,.6); }
+    .legend-dot.red { background: var(--red); box-shadow: 0 0 12px rgba(250,71,96,.5); }
+
+    .primary-btn, .secondary-btn {
+      min-width: 210px;
+      min-height: 54px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-weight: 750;
+      letter-spacing: .035em;
+      transition: transform .15s ease, filter .15s ease, background .15s ease;
+    }
+    .primary-btn { color: #062039; background: var(--blue); box-shadow: 0 8px 28px rgba(88,209,255,.2); }
+    .secondary-btn { color: var(--text); background: rgba(255,255,255,.045); border-color: rgba(255,255,255,.2); }
+    .primary-btn:hover, .secondary-btn:hover { filter: brightness(1.08); transform: translateY(-2px); }
+    .primary-btn:active, .secondary-btn:active { transform: scale(.98); }
+    .best-score { margin-top: 22px; color: var(--muted); font-size: .9rem; }
+    .best-score strong { color: var(--text); }
+
+    /* Игровое поле */
+    #gameScreen { flex-direction: column; gap: 18px; padding: clamp(16px, 3.5vw, 28px); }
+    .game-header { flex: 0 0 auto; display: flex; flex-direction: column; gap: 9px; }
+    .time-top {
+      display: block;
+      text-align: center;
+      color: var(--text);
+      font-size: clamp(1.3rem, 4vw, 1.8rem);
+      line-height: 1;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.035em;
+      transition: color .2s ease;
+    }
+    .time-top.urgent { color: var(--red); }
+    .progress-track { width: 100%; height: 6px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.1); }
+    .progress-fill { width: 100%; height: 100%; border-radius: inherit; background: var(--blue); transition: width .08s linear, background .2s ease; }
+    .progress-fill.urgent { background: var(--red); }
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; align-items: center; gap: 10px; padding: 13px 2px 0; }
+    .stat { min-width: 0; text-align: center; }
+    .stat:first-child { text-align: left; }
+    .stat-label { display: block; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; }
+    .stat-value { display: block; margin-top: 3px; font-size: clamp(1.05rem, 3.5vw, 1.55rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+    #tapValue { color: var(--blue); }
+    .pause-btn {
+      min-width: 76px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      border: 1px solid rgba(255,255,255,.17);
+      border-radius: 14px;
+      color: var(--text);
+      background: rgba(255,255,255,.06);
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 750;
+    }
+    .pause-btn:hover { background: rgba(255,255,255,.13); }
+    .playfield {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid rgba(145,190,220,.12);
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(88,209,255,.045), transparent 52%),
+        rgba(3, 17, 31, .25);
+      touch-action: manipulation;
+    }
+    .field-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100% - 24px);
+      color: rgba(190, 210, 228, .43);
+      font-size: .72rem;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .target {
+      position: absolute;
+      width: var(--circle-size, 54px);
+      height: var(--circle-size, 54px);
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      cursor: pointer;
+      transform: scale(.2);
+      opacity: 0;
+      animation: appear .24s cubic-bezier(.2,.8,.25,1) both, pulse 1.8s ease-in-out .24s infinite;
+      transition: scale .09s ease, filter .09s ease;
+      touch-action: manipulation;
+      transform-origin: center;
+      will-change: transform, opacity;
+    }
+    .target.good {
+      background: radial-gradient(circle, rgba(88,209,255,.22) 0 35%, rgba(88,209,255,.08) 36% 100%);
+      border: 7px solid var(--blue);
+      box-shadow: 0 0 22px rgba(88,209,255,.3), inset 0 0 14px rgba(88,209,255,.2);
+    }
+    .target.evil {
+      background: radial-gradient(circle, rgba(250,71,96,.22) 0 35%, rgba(250,71,96,.08) 36% 100%);
+      border: 7px solid var(--red);
+      box-shadow: 0 0 22px rgba(250,71,96,.23), inset 0 0 14px rgba(250,71,96,.18);
+    }
+    .target:active { scale: .86; filter: brightness(1.45); }
+    .target:focus-visible, button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    .game-footer { flex: 0 0 auto; display: flex; justify-content: center; gap: 12px; color: var(--muted); font-size: .8rem; text-align: center; }
+
+    /* Настройки звука в меню паузы */
+    .audio-settings {
+      width: min(100%, 360px);
+      margin: 0 0 24px;
+      padding: 16px 18px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 18px;
+      background: rgba(255,255,255,.045);
+      text-align: left;
+    }
+    .sound-toggle-row, .volume-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .sound-toggle-row { cursor: pointer; font-weight: 700; }
+    .sound-toggle-row input { width: 20px; height: 20px; accent-color: var(--blue); cursor: pointer; }
+    .volume-heading { margin-top: 17px; color: var(--muted); font-size: .88rem; }
+    .volume-heading output { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
+    #volumeSlider { display: block; width: 100%; margin: 12px 0 0; accent-color: var(--blue); cursor: pointer; }
+    #volumeSlider:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* Экраны паузы, победы и окончания игры */
+    .result-icon { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 22px; border-radius: 50%; color: var(--blue); background: rgba(88,209,255,.1); font-size: 2rem; }
+    .result-icon.success { color: var(--green); background: rgba(104,224,160,.1); }
+    .result-icon.danger { color: var(--red); background: rgba(250,71,96,.1); }
+    .screen-title { font-size: clamp(2rem, 7vw, 3rem); font-weight: 850; letter-spacing: -.045em; }
+    .screen-copy { margin: 10px 0 24px; color: var(--muted); line-height: 1.5; }
+    .result-score { margin: 4px 0 24px; font-size: clamp(2.8rem, 10vw, 4.5rem); font-weight: 850; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+    .result-score small { display: block; margin-bottom: 3px; color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+    .bonus { margin-top: -13px; margin-bottom: 24px; color: var(--green); font-weight: 750; }
+    .button-stack { display: flex; flex-direction: column; align-items: center; gap: 11px; }
+
+    @keyframes appear {
+      0% { transform: scale(.22); opacity: 0; }
+      72% { transform: scale(1.07); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulse { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.2); } }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+    @media (max-width: 520px) {
+      body {
+        padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                 env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      .app {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        border: 0;
+        border-radius: 0;
+      }
+      .screen { padding: 20px; }
+      #gameScreen { padding: 12px; gap: 10px; }
+      .stats-row { gap: 5px; padding-top: 8px; }
+      .stat-label { font-size: .62rem; }
+      .pause-btn { min-width: 70px; min-height: 44px; height: 44px; padding: 0 9px; border-radius: 12px; font-size: .82rem; }
+      .game-footer { font-size: .7rem; }
+      .brand-mark { width: 78px; height: 78px; border-width: 15px; }
+      .primary-btn, .secondary-btn { min-height: 48px; }
+    }
+    @media (max-width: 360px) {
+      .screen { padding: 16px; }
+      #gameScreen { padding: 9px; gap: 8px; }
+      .stats-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) auto; gap: 3px; }
+      .stat-label { font-size: .56rem; letter-spacing: .06em; }
+      .stat-value { font-size: 1rem; }
+      .pause-btn { min-width: 60px; padding: 0 7px; font-size: .76rem; }
+      .legend { gap: 14px; }
+      .legend-item { gap: 6px; font-size: .82rem; }
+    }
+    @media (max-height: 650px) {
+      .center-screen { justify-content: flex-start; }
+      .brand-mark { width: 64px; height: 64px; border-width: 12px; margin-bottom: 12px; }
+      .instructions { margin: 14px 0; }
+      .audio-settings { margin-bottom: 14px; padding: 12px 14px; }
+      .screen-copy { margin-bottom: 14px; }
+      .result-score { margin-bottom: 14px; }
+      .button-stack { gap: 8px; }
+    }
+    @media (max-height: 480px) and (orientation: landscape) {
+      body { padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                     env(safe-area-inset-bottom) env(safe-area-inset-left); }
+      .app { width: min(100%, 980px); height: 100%; min-height: 0; border-radius: 0; }
+      .screen { padding: 10px 16px; }
+      #gameScreen { padding: 8px 12px; gap: 7px; }
+      .game-header { gap: 5px; }
+      .time-top { font-size: 1.15rem; }
+      .progress-track { height: 4px; }
+      .stats-row { padding-top: 4px; }
+      .stat-label { font-size: .56rem; }
+      .stat-value { margin-top: 1px; font-size: 1rem; }
+      .pause-btn { min-height: 38px; height: 38px; }
+      .game-footer { display: none; }
+      .brand-mark { width: 48px; height: 48px; border-width: 9px; margin-bottom: 8px; }
+      .instructions { margin: 8px 0; line-height: 1.4; }
+      .subtitle { margin-top: 6px; }
+      .screen-title { font-size: clamp(1.5rem, 5vw, 2.2rem); }
+      .audio-settings { padding: 9px 12px; margin-bottom: 9px; }
+      .volume-heading { margin-top: 8px; }
+      #volumeSlider { margin-top: 6px; }
+      .primary-btn, .secondary-btn { min-height: 40px; padding: 8px 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="Тап Тап Тап — игра на реакцию">
+    <section id="menuScreen" class="screen center-screen active">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <h1>Тап Тап Тап</h1>
+      <p class="subtitle">Каждое нажатие важно</p>
+      <p class="instructions">
+        Нажимай на <strong>синие круги</strong>, чтобы набрать очки и пройти уровень.
+        Не трогай <strong>красные</strong> — одно неверное нажатие завершит игру.
+        На каждый уровень даётся ограниченное время.
+      </p>
+      <div class="legend" aria-hidden="true">
+        <span class="legend-item"><i class="legend-dot blue"></i> Нажимать</span>
+        <span class="legend-item"><i class="legend-dot red"></i> Избегать</span>
+      </div>
+      <button id="startBtn" class="primary-btn" type="button" style="margin-top:30px">Начать игру</button>
+      <p class="best-score">Лучший счёт: <strong id="menuBest">0</strong></p>
+    </section>
+
+    <section id="gameScreen" class="screen">
+      <header class="game-header">
+        <span id="timeLabel" class="time-top" aria-live="off">7.0 сек</span>
+        <div class="progress-track" aria-label="Оставшееся время"><div id="timeProgress" class="progress-fill"></div></div>
+        <div class="stats-row">
+          <div class="stat"><span class="stat-label">Счёт</span><span id="scoreValue" class="stat-value">0</span></div>
+          <div class="stat"><span class="stat-label">Уровень</span><span id="levelValue" class="stat-value">1</span></div>
+          <div class="stat"><span class="stat-label">Тапов</span><span class="stat-value"><span id="tapValue">0</span><span id="tapGoal">/5</span></span></div>
+          <button id="pauseBtn" class="pause-btn" type="button" aria-label="Пауза" title="Пауза">Пауза</button>
+        </div>
+      </header>
+      <div id="playfield" class="playfield" aria-label="Игровое поле">
+      </div>
+      <footer class="game-footer"><span>Синие + очки · Красные = конец игры</span></footer>
+    </section>
+
+    <section id="pauseScreen" class="screen center-screen">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <h2 class="screen-title">Пауза</h2>
+      <p class="screen-copy">Текущий счёт: <strong id="pauseScore">0</strong></p>
+      <div class="audio-settings" aria-label="Настройки звука">
+        <label class="sound-toggle-row" for="soundEnabled">
+          <span>Включить звук</span>
+          <input id="soundEnabled" type="checkbox" checked>
+        </label>
+        <div class="volume-heading">
+          <label for="volumeSlider">Громкость</label>
+          <output id="volumeValue" for="volumeSlider">60%</output>
+        </div>
+        <input id="volumeSlider" type="range" min="0" max="100" value="60" step="1">
+      </div>
+      <div class="button-stack">
+        <button id="continueBtn" class="primary-btn" type="button">Продолжить</button>
+        <button id="pauseRestartBtn" class="secondary-btn" type="button">Начать заново</button>
+      </div>
+    </section>
+
+    <section id="levelScreen" class="screen center-screen">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <h2 class="screen-title">Уровень пройден!</h2>
+      <p id="passedLevel" class="screen-copy">Уровень 1 завершён</p>
+      <div class="result-score"><small>Текущий счёт</small><span id="passedScore">0</span></div>
+      <p id="bonusValue" class="bonus">Бонус +0</p>
+      <button id="nextLevelBtn" class="primary-btn" type="button">Следующий уровень</button>
+    </section>
+
+    <section id="gameOverScreen" class="screen center-screen">
+      <div class="brand-mark danger" aria-hidden="true"></div>
+      <h2 class="screen-title">Игра окончена</h2>
+      <p id="gameOverReason" class="screen-copy">Ты нажал на красный круг</p>
+      <div class="result-score"><small>Твой счёт</small><span id="finalScore">0</span></div>
+      <p class="best-score" style="margin: -12px 0 24px">Лучший счёт: <strong id="finalBest">0</strong></p>
+      <div class="button-stack">
+        <button id="retryBtn" class="primary-btn" type="button">Играть снова</button>
+        <button id="homeBtn" class="secondary-btn" type="button">В главное меню</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+      const screens = ['menuScreen', 'gameScreen', 'pauseScreen', 'levelScreen', 'gameOverScreen'];
+      const playfield = $('playfield');
+
+      let level = 1;
+      let score = 0;
+      let taps = 0;
+      let levelTime = 7;
+      let tapsGoal = 5;
+      let pointsPerTap = 3;
+      let redCount = 4;
+      let timeLeft = 7;
+      let endAt = 0;
+      let timerId = null;
+      let lastCountdownTick = null;
+      let gameState = 'menu';
+      let bestScore = readBestScore();
+      const savedSoundSettings = readSoundSettings();
+      let soundEnabled = savedSoundSettings.enabled;
+      let soundVolume = savedSoundSettings.volume;
+      let audioContext = null;
+      let lastFieldWidth = 0;
+      let lastFieldHeight = 0;
+      let relayoutFrame = null;
+
+      function readBestScore() {
+        try { return Number(localStorage.getItem('taptaptap-best') || 0); }
+        catch (_) { return 0; }
+      }
+
+      function saveBestScore(value) {
+        try { localStorage.setItem('taptaptap-best', String(value)); }
+        catch (_) { /* Игра работает и без localStorage. */ }
+      }
+
+      function readSoundSettings() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('taptaptap-sound') || 'null');
+          return {
+            enabled: saved && typeof saved.enabled === 'boolean' ? saved.enabled : true,
+            volume: saved && Number.isFinite(saved.volume) ? Math.max(0, Math.min(1, saved.volume)) : 0.6
+          };
+        } catch (_) {
+          return { enabled: true, volume: 0.6 };
+        }
+      }
+
+      function saveSoundSettings() {
+        try {
+          localStorage.setItem('taptaptap-sound', JSON.stringify({ enabled: soundEnabled, volume: soundVolume }));
+        } catch (_) { /* Настройки действуют до закрытия вкладки и без localStorage. */ }
+      }
+
+      function updateSoundControls() {
+        $('soundEnabled').checked = soundEnabled;
+        $('volumeSlider').value = Math.round(soundVolume * 100);
+        $('volumeSlider').disabled = !soundEnabled;
+        $('volumeValue').textContent = Math.round(soundVolume * 100) + '%';
+      }
+
+      let audioBus = null;
+
+      function prepareAudio() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        try {
+          if (!audioContext) {
+            audioContext = new AudioContextClass();
+            audioBus = audioContext.createGain();
+            audioBus.gain.value = 1;
+            audioBus.connect(audioContext.destination);
+          }
+          if (audioContext.state === 'suspended') {
+            const resumeResult = audioContext.resume();
+            if (resumeResult && typeof resumeResult.catch === 'function') resumeResult.catch(() => {});
+          }
+          return audioContext;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playSound(kind) {
+        if (!soundEnabled || soundVolume <= 0) return;
+
+        try {
+          if (!prepareAudio() || !audioBus) return;
+          const now = audioContext.currentTime;
+          const oscillator = audioContext.createOscillator();
+          const envelope = audioContext.createGain();
+          const isError = kind === 'error';
+          const isTick = kind === 'tick';
+
+          const duration = isTick ? 0.045 : (isError ? 0.15 : 0.11);
+          const peak = soundVolume * (isTick ? 0.065 : (isError ? 0.13 : 0.18));
+          const startFrequency = isTick ? 1450 : (isError ? 190 : 620);
+          const endFrequency = isTick ? 1080 : (isError ? 115 : 880);
+          const attack = isTick ? 0.002 : 0.006;
+
+          oscillator.type = isTick ? 'triangle' : (isError ? 'square' : 'sine');
+          oscillator.frequency.setValueAtTime(startFrequency, now);
+          oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration * 0.82);
+
+          envelope.gain.setValueAtTime(0.0001, now);
+          envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), now + attack);
+          envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          oscillator.connect(envelope);
+          envelope.connect(audioBus);
+          oscillator.start(now);
+          oscillator.stop(now + duration + 0.01);
+          oscillator.addEventListener('ended', () => {
+            oscillator.disconnect();
+            envelope.disconnect();
+          }, { once: true });
+        } catch (_) {
+
+        }
+      }
+
+      function showScreen(id) {
+        screens.forEach((screenId) => $(screenId).classList.toggle('active', screenId === id));
+      }
+
+      function updateScore() {
+        $('scoreValue').textContent = score;
+        $('menuBest').textContent = bestScore;
+      }
+
+      function updateTimer() {
+        const safeTime = Math.max(0, timeLeft);
+        $('timeLabel').textContent = safeTime.toFixed(1) + ' сек';
+        $('timeLabel').classList.toggle('urgent', safeTime <= 3);
+        $('timeProgress').style.width = Math.max(0, (safeTime / levelTime) * 100) + '%';
+        $('timeProgress').classList.toggle('urgent', safeTime <= 3);
+      }
+
+      function stopTimer() {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      function startTimer() {
+        stopTimer();
+        endAt = Date.now() + timeLeft * 1000;
+        timerId = window.setInterval(() => {
+          timeLeft = Math.max(0, (endAt - Date.now()) / 1000);
+          updateTimer();
+
+          const remainingHalfSecond = Math.ceil(timeLeft * 2);
+          if (timeLeft <= 3 && timeLeft > 0 && remainingHalfSecond >= 1 && remainingHalfSecond <= 6 && remainingHalfSecond !== lastCountdownTick) {
+            lastCountdownTick = remainingHalfSecond;
+            playSound('tick');
+          }
+          if (timeLeft <= 0) finishGame('time');
+        }, 50);
+      }
+
+      function getLevelSettings() {
+
+        levelTime = 7 + (level - 1);
+        tapsGoal = 5 + (level - 1);
+        pointsPerTap = 3 + (level - 1) * 2;
+        redCount = 4 + (level - 1);
+      }
+
+      function randomBetween(min, max) {
+        return min + Math.random() * Math.max(0, max - min);
+      }
+
+      function createTargets() {
+        playfield.querySelectorAll('.target').forEach((node) => node.remove());
+        const bounds = playfield.getBoundingClientRect();
+        lastFieldWidth = bounds.width;
+        lastFieldHeight = bounds.height;
+        if (bounds.width < 1 || bounds.height < 1) return;
+
+        const padding = 8;
+        const targetGap = 10;
+        const minTargetSize = 24;
+        const maxTargetSize = 58;
+        const innerWidth = Math.max(1, bounds.width - padding * 2);
+        const innerHeight = Math.max(1, bounds.height - padding * 2);
+        const cellUnit = minTargetSize + targetGap;
+        const maxColumns = Math.max(1, Math.floor(innerWidth / cellUnit));
+        const maxRows = Math.max(1, Math.floor(innerHeight / cellUnit));
+        const requestedCount = 1 + redCount;
+
+        const total = Math.min(requestedCount, maxColumns * maxRows);
+
+        let bestLayout = null;
+        let bestDiameter = -1;
+        for (let columns = 1; columns <= Math.min(maxColumns, total); columns++) {
+          const rows = Math.ceil(total / columns);
+          if (rows > maxRows) continue;
+          const cellWidth = innerWidth / columns;
+          const cellHeight = innerHeight / rows;
+          const diameter = Math.min(cellWidth, cellHeight) - targetGap;
+          if (diameter > bestDiameter) {
+            bestDiameter = diameter;
+            bestLayout = { columns, rows, cellWidth, cellHeight };
+          }
+        }
+
+        if (!bestLayout) {
+          bestLayout = { columns: 1, rows: 1, cellWidth: innerWidth, cellHeight: innerHeight };
+          bestDiameter = Math.min(innerWidth, innerHeight) - targetGap;
+        }
+
+        const size = Math.max(14, Math.min(maxTargetSize, bestDiameter));
+        playfield.style.setProperty('--circle-size', size + 'px');
+
+        const cells = [];
+        for (let row = 0; row < bestLayout.rows; row++) {
+          for (let column = 0; column < bestLayout.columns; column++) {
+            cells.push({ row, column });
+          }
+        }
+
+        for (let i = cells.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cells[i], cells[j]] = [cells[j], cells[i]];
+        }
+
+        for (let i = 0; i < total; i++) {
+          const cell = cells[i];
+          const jitterX = Math.max(0, (bestLayout.cellWidth - size - targetGap) / 2);
+          const jitterY = Math.max(0, (bestLayout.cellHeight - size - targetGap) / 2);
+          const centeredLeft = padding + cell.column * bestLayout.cellWidth + (bestLayout.cellWidth - size) / 2;
+          const centeredTop = padding + cell.row * bestLayout.cellHeight + (bestLayout.cellHeight - size) / 2;
+          const x = centeredLeft + randomBetween(-jitterX, jitterX);
+          const y = centeredTop + randomBetween(-jitterY, jitterY);
+
+          const target = document.createElement('button');
+          const isGood = i === 0;
+          target.type = 'button';
+          target.className = 'target ' + (isGood ? 'good' : 'evil');
+          target.style.left = x + 'px';
+          target.style.top = y + 'px';
+          const stagger = Math.min(i * 8, 96);
+          target.style.animationDelay = stagger + 'ms, ' + (stagger + 240) + 'ms';
+          target.setAttribute('aria-label', isGood ? 'Синий круг — нажать' : 'Красный круг — не нажимать');
+          target.addEventListener('click', () => {
+            if (gameState !== 'playing') return;
+            if (isGood) hitBlue();
+            else {
+              playSound('error');
+              finishGame('red');
+            }
+          }, { once: true });
+          playfield.appendChild(target);
+        }
+      }
+
+      function scheduleTargetRelayout() {
+        if (relayoutFrame !== null) cancelAnimationFrame(relayoutFrame);
+        relayoutFrame = requestAnimationFrame(() => {
+          relayoutFrame = null;
+          if (gameState !== 'playing') return;
+          const bounds = playfield.getBoundingClientRect();
+          if (bounds.width < 1 || bounds.height < 1) return;
+          if (Math.abs(bounds.width - lastFieldWidth) > 1 || Math.abs(bounds.height - lastFieldHeight) > 1) {
+            createTargets();
+          }
+        });
+      }
+
+      function startLevel() {
+        getLevelSettings();
+        taps = 0;
+        timeLeft = levelTime;
+        lastCountdownTick = null;
+        gameState = 'playing';
+        $('scoreValue').textContent = score;
+        $('levelValue').textContent = level;
+        $('tapValue').textContent = taps;
+        $('tapGoal').textContent = '/' + tapsGoal;
+        updateTimer();
+        showScreen('gameScreen');
+
+        requestAnimationFrame(() => {
+          if (gameState !== 'playing') return;
+          createTargets();
+          startTimer();
+        });
+      }
+
+      function startNewGame() {
+        stopTimer();
+
+        if (soundEnabled && soundVolume > 0) prepareAudio();
+        level = 1;
+        score = 0;
+        taps = 0;
+        updateScore();
+        startLevel();
+      }
+
+      function hitBlue() {
+        playSound('hit');
+        taps += 1;
+        score += pointsPerTap;
+        $('tapValue').textContent = taps;
+        $('scoreValue').textContent = score;
+
+        if (taps >= tapsGoal) {
+          completeLevel();
+        } else {
+
+          createTargets();
+        }
+      }
+
+      function completeLevel() {
+        stopTimer();
+        const bonus = Math.max(0, Math.round(timeLeft) * 10);
+        score += bonus;
+        gameState = 'levelComplete';
+        $('passedLevel').textContent = 'Уровень ' + level + ' завершён';
+        $('passedScore').textContent = score;
+        $('bonusValue').textContent = 'Бонус +' + bonus;
+        showScreen('levelScreen');
+      }
+
+      function finishGame(reason) {
+        if (gameState !== 'playing') return;
+        stopTimer();
+        gameState = 'gameOver';
+        $('gameOverReason').textContent = reason === 'red'
+          ? 'Ты нажал на красный круг'
+          : 'Время вышло';
+        if (score > bestScore) {
+          bestScore = score;
+          saveBestScore(bestScore);
+        }
+        $('finalScore').textContent = score;
+        $('finalBest').textContent = bestScore;
+        $('menuBest').textContent = bestScore;
+        showScreen('gameOverScreen');
+      }
+
+      function pauseGame() {
+        if (gameState !== 'playing') return;
+        timeLeft = Math.max(0, (endAt - Date.now()) / 1000);
+        stopTimer();
+        gameState = 'paused';
+        $('pauseScore').textContent = score;
+        updateSoundControls();
+        showScreen('pauseScreen');
+      }
+
+      function resumeGame() {
+        if (gameState !== 'paused') return;
+        gameState = 'playing';
+        showScreen('gameScreen');
+        updateTimer();
+        requestAnimationFrame(scheduleTargetRelayout);
+        startTimer();
+      }
+
+      $('startBtn').addEventListener('click', startNewGame);
+      $('pauseBtn').addEventListener('click', pauseGame);
+      $('continueBtn').addEventListener('click', resumeGame);
+      $('soundEnabled').addEventListener('change', (event) => {
+        soundEnabled = event.target.checked;
+        updateSoundControls();
+        saveSoundSettings();
+        if (soundEnabled) playSound('hit');
+      });
+      $('volumeSlider').addEventListener('input', (event) => {
+        soundVolume = Math.max(0, Math.min(1, Number(event.target.value) / 100));
+        updateSoundControls();
+        saveSoundSettings();
+      });
+      $('pauseRestartBtn').addEventListener('click', startNewGame);
+      $('nextLevelBtn').addEventListener('click', () => {
+        if (gameState !== 'levelComplete') return;
+        level += 1;
+        startLevel();
+      });
+      $('retryBtn').addEventListener('click', startNewGame);
+      $('homeBtn').addEventListener('click', () => {
+        stopTimer();
+        gameState = 'menu';
+        $('menuBest').textContent = bestScore;
+        showScreen('menuScreen');
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && gameState === 'playing') pauseGame();
+      });
+
+      if ('ResizeObserver' in window) {
+        const fieldObserver = new ResizeObserver(scheduleTargetRelayout);
+        fieldObserver.observe(playfield);
+      }
+      window.addEventListener('resize', scheduleTargetRelayout, { passive: true });
+      window.addEventListener('orientationchange', scheduleTargetRelayout, { passive: true });
+
+      $('menuBest').textContent = bestScore;
+      updateSoundControls();
+    })();
+  </script>
+</body>
+</html>
