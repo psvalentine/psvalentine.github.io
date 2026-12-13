@@ -346,12 +346,15 @@ button {
     font-size: 0.88rem;
     font-weight: 600;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     transition: background-color 0.15s, color 0.15s;
 }
 
-.seg-btn:hover:not(:disabled) {
-    color: var(--fg);
-    background: hsl(240 15% 24% / 0.6);
+@media (hover: hover) {
+    .seg-btn:hover:not(:disabled):not(.active) {
+        color: var(--fg);
+        background: hsl(240 15% 24% / 0.6);
+    }
 }
 
 .seg-btn.active {
