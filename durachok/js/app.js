@@ -469,10 +469,9 @@
         clearDoneTimer();
 
         const results = state.game.getResults();
-        const last = results.at(-1);
-        const durak = last && last.out === null ? last.name : null;
-        const winner = results[0]?.name;
-        const won = winner === state.humanName;
+        const { winners, durak } = E.gameResult(results);
+        const isDraw = durak === null && winners.includes(state.humanName) && winners.length > 1;
+        const won = !isDraw && winners.includes(state.humanName);
         const lost = durak !== null && durak === state.humanName;
 
         P.set("games", (Number(P.get("games")) || 0) + 1);
@@ -482,7 +481,7 @@
 
         state.resultsTimer = setTimeout(() => {
             P.playSound(lost ? "defeat" : "victory");
-            showResultsModal(results, winner, durak);
+            showResultsModal(results, winners, durak);
         }, 550);
     }
 
@@ -1390,28 +1389,47 @@
     }
 
     /* ---------------- Modals ---------------- */
-    function showResultsModal(results, winner, durak) {
+    function showResultsModal(results, winners, durak) {
         const me = state.humanName;
         const lost = durak !== null && durak === me;
+        const isTopDraw = durak === null && winners.includes(me) && winners.length > 1;
 
-        els.resultsTitle.textContent =
-            winner === me ? "Вы победили!" : lost ? "Вы дурак!" : `Победил ${winner}`;
-
-        els.resultsDesc.textContent =
-            durak === null
-                ? "Все игроки вышли одновременно — дурака нет!"
-                : durak === me
-                  ? "Вы остались с картами на руках."
-                  : `${durak} остался с картами на руках.`;
+        if (isTopDraw) {
+            els.resultsTitle.textContent = "Ничья!";
+            els.resultsDesc.textContent = "Все игроки вышли одновременно — дурака нет!";
+        } else if (winners.includes(me)) {
+            els.resultsTitle.textContent = "Вы победили!";
+            els.resultsDesc.textContent =
+                durak === null
+                    ? "Оставшиеся игроки вышли одновременно — дурака нет!"
+                    : `${durak} остался с картами на руках.`;
+        } else if (lost) {
+            els.resultsTitle.textContent = "Вы дурак!";
+            els.resultsDesc.textContent = "Вы остались с картами на руках.";
+        } else {
+            els.resultsTitle.textContent =
+                winners.length > 1 ? `Ничья: ${winners.join(", ")}` : `Победил ${winners[0]}`;
+            els.resultsDesc.textContent =
+                durak === null
+                    ? "Оставшиеся игроки вышли одновременно — дурака нет!"
+                    : `${durak} остался с картами на руках.`;
+        }
 
         els.resultsList.innerHTML = "";
-        results.forEach(({ name }, idx) => {
+        let lastOut = Symbol("init");
+        let displayRank = 0;
+        results.forEach(({ name, out }, idx) => {
+            if (out === null || out !== lastOut) {
+                displayRank = idx + 1;
+                lastOut = out;
+            }
+            const isWinner = winners.includes(name);
             const li = document.createElement("li");
             li.className = `result-row${name === me ? " is-me" : ""}`;
             li.innerHTML = `
-                <span class="result-rank">${idx + 1}</span>
+                <span class="result-rank">${displayRank}</span>
                 <span class="result-name">${escapeHtml(name)}</span>
-                ${idx === 0 ? ICONS.crown : ""}
+                ${isWinner && !isTopDraw ? ICONS.crown : ""}
                 ${name === durak ? `<span class="durak-tag">Дурак</span>` : ""}
             `;
             els.resultsList.appendChild(li);

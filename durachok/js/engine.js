@@ -353,7 +353,7 @@
                 this.voidTableTop();
             }
 
-            this.replenishHands(roundStarter);
+            this.replenishHands(roundStarter, defender);
             if (this.declareOutAndFinish()) {
                 return;
             }
@@ -365,16 +365,22 @@
             this.startRound(nextDefender);
         }
 
-        replenishHands(roundStarter) {
-            // Replenish starting from roundStarter, going clockwise, defender draws last per Durak rules
-            // (matches original engine: active players starting from roundStarter)
+        replenishHands(roundStarter, defender) {
+            if (this.deck.length === 0) return;
+
             const activeCount = this.getActivePlayers().length;
             const starterOut = Boolean(this.getPlayer(roundStarter).out);
-            const order = starterOut
+            const rawOrder = starterOut
                 ? this.getPlayerOrderFrom(roundStarter).filter((n) => !this.getPlayer(n).out)
                 : Array.from({ length: activeCount }, (_, offset) =>
                       this.getPlayerNameByOffset(roundStarter, offset),
                   );
+
+            // Classic Durak rule: attacker draws first, other attackers next, defender draws last
+            const order = [
+                ...rawOrder.filter((n) => n !== defender),
+                ...rawOrder.filter((n) => n === defender),
+            ];
 
             for (const name of order) {
                 if (this.deck.length === 0) break;
@@ -451,11 +457,6 @@
                     throw new Error("У следующего игрока недостаточно карт.");
                 }
 
-                if (player.deck.length === 1 && this.deck.length === 0) {
-                    player.out = Date.now();
-                    this.history.addEntry({ type: "exit", player: name });
-                }
-
                 const first = this.getPlayerOrderFrom(name).find((p) => !this.getPlayer(p).out);
                 if (!first) {
                     throw new Error("Нет доступного игрока для перевода.");
@@ -474,18 +475,10 @@
                 this.askAttackersAgain();
             }
 
-            if (player.deck.length === 0 && this.deck.length === 0) {
+            // If this player just played their last card, they cannot add any more cards in this round.
+            // Do NOT end the game immediately here — let the defender finish defending (allowing a draw!).
+            if (player.deck.length === 0) {
                 this.finalisePlayerTurn(name);
-
-                if (!player.out) {
-                    player.out = Date.now();
-                    this.history.addEntry({ type: "exit", player: name });
-                }
-
-                if (!this.isFinished() && this.getActivePlayers().length <= 1) {
-                    this.status = "finished";
-                    this.history.addEntry({ type: "victory" });
-                }
             }
 
             if (!this.isFinished() && this.shouldAutoSkipWhenDefenderForfeits()) {
@@ -530,20 +523,22 @@
                 on: pos,
             });
 
+            const allCovered = this.tableTop.size === this.getCoveredCount();
+            const noAttackersWithCards = this.getAttackingPlayers().every(
+                ([, p]) => p.deck.length === 0,
+            );
+
             if (
                 this.getCoveredCount() === TableSize ||
                 defendingPlayer.deck.length === 0 ||
-                (this.tableTop.size === this.getCoveredCount() &&
+                (allCovered && noAttackersWithCards) ||
+                (allCovered &&
                     this.getAttackingPlayers().every(([, p]) => p.turned) &&
                     oldTableNumerics.size === newTableNumerics.size) ||
                 (this.tableTop.size === 4 &&
                     this.getCoveredCount() === 4 &&
                     newTableNumerics.size === 2)
             ) {
-                if (this.deck.length === 0 && defendingPlayer.deck.length === 0) {
-                    defendingPlayer.out = Date.now();
-                    this.history.addEntry({ type: "exit", player: defendingName });
-                }
                 this.finaliseRound();
             } else {
                 this.askAttackersAgain();
@@ -553,7 +548,9 @@
         askAttackersAgain() {
             if (this.tableTop.size >= TableSize) return;
             this.getAttackingPlayers().forEach(([, player]) => {
-                player.turned = false;
+                if (player.deck.length > 0) {
+                    player.turned = false;
+                }
             });
         }
 
@@ -566,7 +563,7 @@
             this.players.forEach((player) => {
                 player.action = "none";
                 player.beganRound = false;
-                player.turned = false;
+                player.turned = player.out === null && player.deck.length === 0;
             });
 
             const attackingPlayer = this.getPlayer(this.getPlayerNameByOffset(name, -1));
@@ -575,6 +572,7 @@
 
             const defendingPlayer = this.getPlayer(name);
             defendingPlayer.action = "defend";
+            defendingPlayer.turned = false;
         }
 
         finalisePlayerTurn(name) {
@@ -600,6 +598,9 @@
                 this.getActivePlayers().forEach(([activeName, active]) => {
                     if (activeName !== defendingPlayerName) {
                         active.action = "attack";
+                        if (active.deck.length === 0) {
+                            active.turned = true;
+                        }
                     }
                 });
             }
@@ -608,13 +609,19 @@
                 this.askAttackersAgain();
             }
 
-            if (this.getActivePlayers().every(([, active]) => active.turned)) {
+            if (
+                this.getActivePlayers().every(
+                    ([activeName, active]) =>
+                        active.turned ||
+                        (activeName !== defendingPlayerName && active.deck.length === 0),
+                )
+            ) {
                 return this.finaliseRound();
             }
 
             let canFinalise = true;
             this.getActivePlayers().forEach(([activeName, active]) => {
-                if (!active.turned && activeName !== defendingPlayerName) {
+                if (!active.turned && active.deck.length > 0 && activeName !== defendingPlayerName) {
                     canFinalise = false;
                 }
             });
@@ -633,7 +640,11 @@
             const tableTopNumerics = this.getTableTopNumerics();
 
             if (defender.turned) {
+                const noAttackersWithCards = this.getAttackingPlayers().every(
+                    ([, p]) => p.deck.length === 0,
+                );
                 if (
+                    noAttackersWithCards ||
                     this.tableTop.size === TableSize ||
                     uncovered === defender.deck.length ||
                     (this.tableTop.size === 4 && uncovered === 4 && tableTopNumerics.size === 1)
