@@ -4,12 +4,12 @@
 (function (global) {
     "use strict";
 
-    const STORAGE_KEY = "durachok_offline_prefs_v2";
+    const STORAGE_KEY = "durachok_offline_prefs_v3";
 
     const DEFAULTS = {
         muted: false,
-        hints: true,
-        sortByRank: false,
+        hints: false,
+        sortByRank: true,
         playerName: "Игрок",
         botCount: 1,
         difficulty: "normal",
