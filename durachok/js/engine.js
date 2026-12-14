@@ -8,6 +8,7 @@
     const CardNumerics = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
     const CardSuits = { H: "♡", D: "♢", C: "♣", S: "♤" };
     const TableSize = 6;
+    const FirstDiscardTableSize = 5;
 
     const RANK_NAMES_RU = {
         "2": "2",
@@ -211,8 +212,8 @@
         );
     }
 
-    function roomForAttack(table, defenderHandSize) {
-        return table.length < TableSize && uncoveredCount(table) + 1 <= defenderHandSize;
+    function roomForAttack(table, defenderHandSize, maxTableSize = TableSize) {
+        return table.length < maxTableSize && uncoveredCount(table) + 1 <= defenderHandSize;
     }
 
     function passesAttack(table, card) {
@@ -258,6 +259,7 @@
             this.tableTop = new Map();
             this.players = new Map();
             this.status = "waiting";
+            this.hasDiscarded = false;
 
             if (!VALID_DECK_SIZES.includes(this.settings.deckSize)) {
                 this.settings.deckSize = 36;
@@ -353,6 +355,10 @@
             return deck;
         }
 
+        getMaxTableSize() {
+            return this.hasDiscarded ? TableSize : FirstDiscardTableSize;
+        }
+
         finaliseRound() {
             if (this.status === "finished") {
                 throw new Error("Игра уже завершена.");
@@ -369,6 +375,7 @@
                 this.transferTableTop(defender);
             } else {
                 this.voidTableTop();
+                this.hasDiscarded = true;
             }
 
             this.replenishHands(roundStarter, defender);
@@ -444,7 +451,8 @@
             if (this.status === "finished") {
                 throw new Error("Игра уже завершена.");
             }
-            if (this.tableTop.size === TableSize) {
+            const maxTableSize = this.getMaxTableSize();
+            if (this.tableTop.size >= maxTableSize) {
                 throw new Error("На столе уже максимум карт.");
             }
 
@@ -471,7 +479,7 @@
                 }
 
                 const nextPlayer = this.getPlayer(this.getPlayerNameByOffset(name, 1));
-                if (!roomForAttack(table, nextPlayer.deck.length)) {
+                if (!roomForAttack(table, nextPlayer.deck.length, maxTableSize)) {
                     throw new Error("У следующего игрока недостаточно карт.");
                 }
 
@@ -482,7 +490,7 @@
                 this.setDefendingPlayer(first);
             } else {
                 const defender = this.getPlayer(this.getDefendingPlayerName());
-                if (!roomForAttack(table, defender.deck.length)) {
+                if (!roomForAttack(table, defender.deck.length, maxTableSize)) {
                     throw new Error("У защищающегося недостаточно карт.");
                 }
             }
@@ -547,7 +555,7 @@
             );
 
             if (
-                this.getCoveredCount() === TableSize ||
+                this.getCoveredCount() >= this.getMaxTableSize() ||
                 defendingPlayer.deck.length === 0 ||
                 (allCovered && noAttackersWithCards) ||
                 (allCovered &&
@@ -564,7 +572,7 @@
         }
 
         askAttackersAgain() {
-            if (this.tableTop.size >= TableSize) return;
+            if (this.tableTop.size >= this.getMaxTableSize()) return;
             this.getAttackingPlayers().forEach(([, player]) => {
                 if (player.deck.length > 0) {
                     player.turned = false;
@@ -663,7 +671,7 @@
                 );
                 if (
                     noAttackersWithCards ||
-                    this.tableTop.size === TableSize ||
+                    this.tableTop.size >= this.getMaxTableSize() ||
                     uncovered === defender.deck.length ||
                     (this.tableTop.size === 4 && uncovered === 4 && tableTopNumerics.size === 1)
                 ) {
@@ -789,7 +797,7 @@
             }
             const defender = this.getPlayer(this.getDefendingPlayerName());
             if (
-                this.tableTop.size === TableSize ||
+                this.tableTop.size >= this.getMaxTableSize() ||
                 this.tableTop.size - this.getCoveredCount() + 1 > defender.deck.length
             ) {
                 throw new Error("У защищающегося недостаточно карт.");
@@ -852,6 +860,7 @@
                 deckSize: this.getDeckSizeForPlayers(),
                 totalDeckSize: this.settings.deckSize,
                 discardSize: this.getDiscardSizeForPlayers(),
+                maxTableSize: this.getMaxTableSize(),
                 tableTop: Object.fromEntries(this.tableTop),
                 allowPassing: this.settings.allowPassing,
                 players: playerOrder.map((name) => {
@@ -915,10 +924,10 @@
         return defender ? handSize(defender) : 0;
     }
 
-    function attackFits(table, defenderCards) {
+    function attackFits(table, defenderCards, maxTableSize = TableSize) {
         return defenderCards === null
-            ? table.length < TableSize
-            : roomForAttack(table, defenderCards);
+            ? table.length < maxTableSize
+            : roomForAttack(table, defenderCards, maxTableSize);
     }
 
     function canPlace(state, card) {
@@ -927,11 +936,12 @@
             return false;
         }
         const table = tableOf(state);
+        const maxTableSize = state.maxTableSize ?? TableSize;
         switch (player.action) {
             case "attack":
                 return (
                     (table.length === 0 || rankOnTable(table, card)) &&
-                    attackFits(table, defenderHandSize(state))
+                    attackFits(table, defenderHandSize(state), maxTableSize)
                 );
             case "defend": {
                 if (state.allowPassing === false || player.turned) {
@@ -941,7 +951,7 @@
                 return (
                     passesAttack(table, card) &&
                     next !== undefined &&
-                    attackFits(table, handSize(next))
+                    attackFits(table, handSize(next), maxTableSize)
                 );
             }
             default:
