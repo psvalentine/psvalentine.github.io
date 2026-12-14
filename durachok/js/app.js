@@ -104,6 +104,46 @@
         btnCloseHands: $("btn-close-hands"),
     };
 
+    /* ---------------- Mobile Landscape Lock ---------------- */
+    function isTouchDevice() {
+        return window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    }
+
+    function isCssRotated() {
+        return (
+            window.matchMedia &&
+            window.matchMedia("(pointer: coarse) and (orientation: portrait)").matches
+        );
+    }
+
+    function tryLockLandscape(withFullscreen = false) {
+        if (!isTouchDevice()) return;
+
+        const lockOri = () => {
+            if (screen.orientation && typeof screen.orientation.lock === "function") {
+                screen.orientation.lock("landscape").catch(() => {});
+            }
+        };
+
+        const isStandalone =
+            window.matchMedia("(display-mode: standalone)").matches ||
+            window.matchMedia("(display-mode: fullscreen)").matches ||
+            Boolean(window.navigator.standalone);
+
+        if (withFullscreen && !isStandalone && !document.fullscreenElement) {
+            const root = document.documentElement;
+            const req = root.requestFullscreen || root.webkitRequestFullscreen;
+            if (typeof req === "function") {
+                Promise.resolve(req.call(root, { navigationUI: "hide" }))
+                    .then(lockOri)
+                    .catch(lockOri);
+                return;
+            }
+        }
+
+        lockOri();
+    }
+
     /* ---------------- Helpers ---------------- */
     function pileLean(index) {
         return ((index * 37) % 24) - 12;
@@ -243,7 +283,10 @@
             P.set("playerName", els.playerNameInput.value);
         });
 
-        els.btnResumeGame.addEventListener("click", resumeGame);
+        els.btnResumeGame.addEventListener("click", () => {
+            tryLockLandscape(true);
+            resumeGame();
+        });
 
         els.difficultyGroup.querySelectorAll(".seg-btn").forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -276,6 +319,7 @@
                 shortGameDeck: Boolean(P.get("shortGameDeck")),
                 allowPassing: Boolean(P.get("allowPassing")),
             };
+            tryLockLandscape(true);
             startNewGame(config);
         });
     }
@@ -539,11 +583,12 @@
             const dx = targetRect.left + targetRect.width / 2 - (startX + w / 2);
             const dy = targetRect.top + targetRect.height / 2 - (startY + h / 2);
             const scale = targetRect.height > 0 ? Math.min(1, targetRect.height / h) : 0.5;
-            const rot = pickup ? 0 : pileLean(idx);
+            const rot = (pickup ? 0 : pileLean(idx)) + (isCssRotated() ? 90 : 0);
+            const startRot = isCssRotated() ? 90 : 0;
 
             const anim = card.animate(
                 [
-                    { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1 },
+                    { transform: `translate(0, 0) scale(1) rotate(${startRot}deg)`, opacity: 1 },
                     {
                         transform: `translate(${dx}px, ${dy}px) scale(${scale}) rotate(${rot}deg)`,
                         opacity: 0,
@@ -614,10 +659,11 @@
         const dy = to.top + to.height / 2 - (from.top + from.height / 2);
         const endScale = Math.max(0.35, Math.min(1, to.height / from.height));
 
+        const rot = isCssRotated() ? 90 : 0;
         const anim = card.animate(
             [
-                { transform: "translate(0, 0) scale(1)", opacity: 0.95 },
-                { transform: `translate(${dx}px, ${dy}px) scale(${endScale})`, opacity: 0.1 },
+                { transform: `translate(0, 0) scale(1) rotate(${rot}deg)`, opacity: 0.95 },
+                { transform: `translate(${dx}px, ${dy}px) scale(${endScale}) rotate(${rot}deg)`, opacity: 0.1 },
             ],
             {
                 duration: 340,
@@ -1263,7 +1309,11 @@
 
                 // Render drag ghost
                 const view = state.game.getStateForPlayer(state.humanName);
-                ghost = cardEl(card, E.suitOf(card) === view.trump.suit, "drag-ghost");
+                ghost = cardEl(
+                    card,
+                    E.suitOf(card) === view.trump.suit,
+                    isCssRotated() ? "drag-ghost is-rotated" : "drag-ghost",
+                );
                 els.dragOverlay.innerHTML = "";
                 els.dragOverlay.appendChild(ghost);
                 renderAll([]);
@@ -1548,6 +1598,9 @@
 
     /* ---------------- Bootstrap ---------------- */
     function init() {
+        tryLockLandscape(false);
+        window.addEventListener("orientationchange", () => tryLockLandscape(false));
+        document.addEventListener("fullscreenchange", () => tryLockLandscape(false));
         preloadCards();
         initFloatingCards();
         els.playerNameInput.value = P.get("playerName") || "Игрок";

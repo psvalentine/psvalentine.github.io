@@ -105,10 +105,20 @@ button {
 [data-trump="C"] { --trump: var(--emerald); }
 [data-trump="S"] { --trump: var(--violet); }
 
+.app-viewport {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    position: relative;
+}
+
 /* ---------------- Floating Background Cards ---------------- */
 .floating-cards {
     pointer-events: none;
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: -10;
     overflow: hidden;
@@ -688,9 +698,6 @@ button {
 .playing-card.card-back {
     border: calc(var(--card-w) * 0.06) solid hsl(0 0% 96%);
     background-color: var(--primary);
-    background-image:
-        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.17) 0 1px, transparent 1px 6px),
-        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.17) 0 1px, transparent 1px 6px);
 }
 
 .playing-card.is-trump {
@@ -1364,9 +1371,13 @@ button {
     box-shadow: 0 20px 38px rgba(0, 0, 0, 0.65);
 }
 
+.drag-ghost.is-rotated {
+    transform: translate(-50%, -50%) rotate(96deg);
+}
+
 /* ---------------- Modals ---------------- */
 .modal-backdrop {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: 60;
     background: rgba(6, 6, 14, 0.72);
@@ -1520,5 +1531,439 @@ button {
 @media (max-width: 639px) {
     .seen-hand-cards {
         --card-w: 42px;
+    }
+}
+
+/* ==========================================================================
+   Mobile Landscape-Only Lock & Zero-Scroll Compact Layout
+   Fits all UI elements inside 100% of mobile landscape viewport (no scroll).
+   When a touch device is held in portrait without OS lock, rotates viewport
+   90deg silently into landscape so portrait layout never appears.
+   ========================================================================== */
+
+@media (pointer: coarse) {
+    html,
+    body {
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+    :root {
+        --card-w: clamp(36px, 13.5vw, 62px);
+        --card-w: clamp(36px, 13.5dvw, 62px);
+    }
+
+    .app-viewport {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        height: 100dvw;
+        min-height: 0;
+        transform: translate(-50%, -50%) rotate(90deg);
+        transform-origin: center center;
+        overflow: hidden;
+    }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+    :root {
+        --card-w: clamp(36px, 13.5vh, 62px);
+        --card-w: clamp(36px, 13.5dvh, 62px);
+    }
+
+    html,
+    body {
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+
+    .app-viewport {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+}
+
+/* Shared compact landscape rules for both native mobile landscape & CSS-rotated portrait */
+@media (max-height: 560px) and (orientation: landscape),
+       (pointer: coarse) and (orientation: portrait) {
+    /* ---- Setup screen (2-column compact grid, zero scroll) ---- */
+    .setup-screen {
+        height: 100%;
+        padding: 0.4rem 0.75rem;
+        overflow: hidden;
+    }
+
+    .setup-container {
+        max-width: 660px;
+        gap: 0.45rem;
+    }
+
+    .logo-lg {
+        font-size: 28px;
+    }
+
+    .setup-title {
+        display: none;
+    }
+
+    .setup-panel {
+        padding: 0.7rem 0.95rem;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem 0.9rem;
+        align-items: start;
+    }
+
+    .field {
+        gap: 0.2rem;
+    }
+
+    .field-label {
+        font-size: 0.74rem;
+    }
+
+    .text-input {
+        padding: 0.36rem 0.65rem;
+        font-size: 0.84rem;
+    }
+
+    .segmented {
+        padding: 0.18rem;
+        gap: 0.22rem;
+    }
+
+    .seg-btn {
+        padding: 0.3rem 0.35rem;
+        font-size: 0.8rem;
+    }
+
+    .switches {
+        padding: 0;
+        gap: 0.3rem;
+        align-self: center;
+    }
+
+    .switch-title {
+        font-size: 0.82rem;
+    }
+
+    .switch-desc {
+        font-size: 0.7rem;
+        line-height: 1.15;
+    }
+
+    .setup-actions {
+        grid-column: span 2;
+        flex-direction: row;
+        gap: 0.6rem;
+    }
+
+    .btn-lg {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
+
+    .setup-stats {
+        grid-column: span 2;
+        font-size: 0.72rem;
+    }
+
+    /* ---- Game screen (fits 100% inside viewport with zero scroll) ---- */
+    .game-screen {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .game-header {
+        padding: 0.25rem 0.75rem;
+        gap: 0.5rem;
+        flex-shrink: 0;
+    }
+
+    .header-left {
+        display: flex !important;
+    }
+
+    .header-right {
+        width: auto !important;
+        justify-content: flex-end !important;
+        gap: 0.22rem;
+    }
+
+    .logo-sm {
+        font-size: 20px;
+    }
+
+    .mode-pill {
+        padding: 0.16rem 0.55rem;
+        font-size: 0.72rem;
+    }
+
+    .icon-btn {
+        width: 30px;
+        height: 30px;
+    }
+
+    .icon-btn svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    /* Opponents as slim horizontal pills */
+    .opponents-list {
+        padding: 0 0.5rem;
+        gap: 0.4rem;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        flex-shrink: 0;
+    }
+
+    .opponent-seat {
+        flex-direction: row;
+        min-width: auto;
+        padding: 0.25rem 0.55rem;
+        gap: 0.45rem;
+        border-radius: 0.6rem;
+        flex-shrink: 0;
+    }
+
+    .opponent-head {
+        gap: 0.32rem;
+    }
+
+    .avatar {
+        width: 22px;
+        height: 22px;
+    }
+
+    .avatar svg {
+        width: 13px;
+        height: 13px;
+    }
+
+    .opponent-name {
+        font-size: 0.78rem;
+        max-width: 5.2rem;
+    }
+
+    .opponent-cards {
+        --card-w: 15px;
+    }
+
+    .opponent-cards .playing-card + .playing-card {
+        margin-left: -9px;
+    }
+
+    .opponent-count {
+        margin-left: 0.3rem;
+        font-size: 0.78rem;
+    }
+
+    .role-badge {
+        padding: 0.1rem 0.42rem;
+        font-size: 0.68rem;
+    }
+
+    .role-badge svg {
+        width: 11px;
+        height: 11px;
+    }
+
+    /* Middle Arena: 3 columns (Deck | Table | Discard) */
+    .arena {
+        flex: 1;
+        min-height: 0;
+        padding: 0.2rem 0.75rem;
+        gap: 0.6rem;
+        grid-template-columns: calc(var(--card-w) * 1.65) 1fr calc(var(--card-w) * 1.35);
+    }
+
+    .table-wrap {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .deck-pile,
+    .discard-pile {
+        gap: 0.2rem;
+    }
+
+    .discard-pile {
+        justify-self: center;
+        padding: 0;
+    }
+
+    .deck-meta {
+        gap: 0.1rem;
+    }
+
+    .trump-pill {
+        padding: 0.08rem 0.45rem;
+        font-size: 0.68rem;
+    }
+
+    .trump-suit-sym {
+        font-size: 0.85rem;
+    }
+
+    .pile-label {
+        font-size: 0.68rem;
+    }
+
+    .table-area {
+        min-height: calc(var(--card-w) * 1.55);
+        padding: 0.35rem 0.6rem;
+        border-radius: 1rem;
+        column-gap: 0.55rem;
+        row-gap: 0.25rem;
+    }
+
+    .attack-slot {
+        width: calc(var(--card-w) * 1.28);
+        height: calc(var(--card-w) * 1.4 * 1.12);
+    }
+
+    .table-empty-msg {
+        font-size: 0.8rem;
+    }
+
+    .announcement-card {
+        padding: 0.38rem 0.9rem;
+    }
+
+    .announcement-wrap.over-cards .announcement-card {
+        margin-top: -1.5rem;
+        padding: 0.28rem 0.75rem;
+    }
+
+    .announcement-title,
+    .announcement-wrap.over-cards .announcement-title {
+        font-size: 1.15rem;
+        gap: 0.4rem;
+    }
+
+    .announcement-title svg,
+    .announcement-wrap.over-cards .announcement-title svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    .announcement-detail {
+        font-size: 0.75rem;
+    }
+
+    /* Bottom Player Section */
+    .player-section {
+        gap: 0.15rem;
+        flex-shrink: 0;
+    }
+
+    .hint-bar {
+        padding-bottom: 0.2rem;
+    }
+
+    .hint-pill {
+        padding: 0.15rem 0.65rem;
+        font-size: 0.74rem;
+    }
+
+    .player-info {
+        gap: 0.4rem;
+    }
+
+    .avatar-me {
+        width: 22px;
+        height: 22px;
+    }
+
+    .player-name {
+        font-size: 0.82rem;
+    }
+
+    .spectate-tip {
+        font-size: 0.72rem;
+    }
+
+    .hand-row {
+        padding: 0 0.6rem;
+        grid-template-columns: auto 1fr auto;
+        gap: 0.45rem;
+    }
+
+    .sort-col {
+        padding-bottom: 0.65rem;
+    }
+
+    .sort-control {
+        gap: 0.18rem;
+    }
+
+    .sort-btn {
+        padding: 0.22rem 0.45rem;
+        font-size: 0.7rem;
+    }
+
+    .sort-btn span {
+        display: inline;
+    }
+
+    .player-hand {
+        padding: 0.65rem calc(var(--card-w) * 0.38 + 0.4rem) 0.75rem 0.4rem;
+        min-height: calc(var(--card-w) * 1.4 + 1.4rem);
+    }
+
+    .hand-card-btn.is-playable:hover:not(.is-selected) {
+        transform: rotate(var(--rot, 0deg)) translateY(calc(var(--y, 0px) - 10px));
+    }
+
+    .hand-card-btn.is-selected {
+        transform: rotate(var(--rot, 0deg)) translateY(-16px);
+    }
+
+    .action-col {
+        padding-bottom: 0.65rem;
+        padding-left: 0.2rem;
+    }
+
+    .action-card:hover {
+        transform: translateY(-5px);
+    }
+
+    /* Modals fit without scrolling */
+    .modal-backdrop {
+        padding: 0.5rem;
+    }
+
+    .modal-card {
+        padding: 0.85rem 1.1rem;
+        gap: 0.65rem;
+        max-height: 92%;
+    }
+
+    .modal-title {
+        font-size: 1.35rem;
+    }
+
+    .modal-desc {
+        font-size: 0.8rem;
+    }
+
+    .result-row {
+        padding: 0.35rem 0.65rem;
+        font-size: 0.88rem;
+    }
+
+    .result-rank {
+        font-size: 1rem;
     }
 }

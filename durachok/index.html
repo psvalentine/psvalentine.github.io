@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Durachok — Дурак с ботами</title>
     <meta name="description" content="Классический и переводной карточный Дурак против умных ботов." />
     <meta name="theme-color" content="#0f0f1a" />
@@ -15,17 +15,18 @@
         href="https://fonts.googleapis.com/css2?family=Cabin:ital,wght@0,400..700;1,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap"
         rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=6" />
+    <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
-    <!-- Animated floating card silhouettes behind the page -->
-    <div id="floating-cards" class="floating-cards" aria-hidden="true"></div>
-
     <!-- Temporary flying cards layer for deal / play / discard animations -->
     <div id="flight-layer" class="flight-layer" aria-hidden="true"></div>
 
     <!-- Drag ghost overlay -->
     <div id="drag-overlay" class="drag-overlay" aria-hidden="true"></div>
+
+    <div id="app-viewport" class="app-viewport">
+        <!-- Animated floating card silhouettes behind the page -->
+        <div id="floating-cards" class="floating-cards" aria-hidden="true"></div>
 
     <!-- ==================== SETUP SCREEN ==================== -->
     <main id="setup-screen" class="setup-screen">
@@ -216,10 +217,11 @@
             </div>
         </div>
     </div>
+    </div>
 
-    <script defer src="./js/engine.js?v=6"></script>
-    <script defer src="./js/bots.js?v=6"></script>
-    <script defer src="./js/sound.js?v=6"></script>
-    <script defer src="./js/app.js?v=6"></script>
+    <script defer src="./js/engine.js?v=7"></script>
+    <script defer src="./js/bots.js?v=7"></script>
+    <script defer src="./js/sound.js?v=7"></script>
+    <script defer src="./js/app.js?v=7"></script>
 </body>
 </html>
