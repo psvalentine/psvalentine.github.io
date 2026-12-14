@@ -42,9 +42,11 @@
     const SUIT_SYMBOLS = { H: "♥", D: "♦", C: "♣", S: "♠" };
     const SUIT_ORDER = ["S", "H", "C", "D"];
 
+    const VALID_DECK_SIZES = [24, 36, 52];
+
     const DEFAULT_SETTINGS = {
         randomisePlayerOrder: false,
-        shortGameDeck: true,
+        deckSize: 36,
         allowPassing: false,
     };
 
@@ -84,8 +86,9 @@
         };
     }
 
-    function generateCardDeck(short = false) {
-        const numerics = CardNumerics.slice(short ? 4 : 0);
+    function generateCardDeck(deckSize = 36) {
+        const startIdx = deckSize === 24 ? 7 : deckSize === 52 ? 0 : 4;
+        const numerics = CardNumerics.slice(startIdx);
         const suits = Object.keys(CardSuits);
         const deck = [];
         for (const label of numerics) {
@@ -108,6 +111,12 @@
         const rank = rankOf(card);
         const suit = suitOf(card);
         return `${RANK_NAMES_RU[rank] || rank} ${SUIT_NAMES_RU[suit] || suit}`;
+    }
+
+    function cardShortName(card) {
+        const rank = rankOf(card);
+        const suit = suitOf(card);
+        return `${RANK_NAMES_RU[rank] || rank} ${SUIT_SYMBOLS[suit] || suit}`;
     }
 
     function suitName(suit) {
@@ -250,12 +259,14 @@
             this.players = new Map();
             this.status = "waiting";
 
+            if (!VALID_DECK_SIZES.includes(this.settings.deckSize)) {
+                this.settings.deckSize = 36;
+            }
             if (!Array.isArray(players) || players.length < 2) {
                 throw new Error("Нужно минимум 2 игрока.");
             }
-            const maxPlayers = this.settings.shortGameDeck ? 6 : 8;
-            if (players.length > maxPlayers) {
-                throw new Error(`Максимум игроков для этой колоды: ${maxPlayers}.`);
+            if (players.length > 4) {
+                throw new Error("Максимум игроков в партии: 4 (игрок и до 3 ботов).");
             }
             if (new Set(players).size !== players.length) {
                 throw new Error("Имена игроков должны быть уникальными.");
@@ -275,11 +286,16 @@
             }
 
             // Classic Durak rule: player with the lowest trump attacks first; fallback random.
-            const starter = this.findLowestTrumpHolder();
-            const chosenDefender = starter
-                ? this.getPlayerNameByOffset(starter, 1)
+            const lowestTrump = this.findLowestTrumpHolder();
+            const chosenDefender = lowestTrump
+                ? this.getPlayerNameByOffset(lowestTrump.player, 1)
                 : getRandomKey(this.players);
             this.setDefendingPlayer(chosenDefender);
+
+            this.opening = {
+                starter: this.getAttackingPlayerName(),
+                lowestTrumpCard: lowestTrump ? lowestTrump.card : null,
+            };
 
             this.history = new History([]);
             this.history.addEntry({
@@ -293,6 +309,7 @@
 
         findLowestTrumpHolder() {
             let bestPlayer = null;
+            let bestCard = null;
             let bestVal = Infinity;
             for (const [name, player] of this.players.entries()) {
                 for (const card of player.deck) {
@@ -300,14 +317,15 @@
                     if (parsed.suit === this.trump.suit && parsed.value < bestVal) {
                         bestVal = parsed.value;
                         bestPlayer = name;
+                        bestCard = card;
                     }
                 }
             }
-            return bestPlayer;
+            return bestPlayer ? { player: bestPlayer, card: bestCard } : null;
         }
 
         resetDeckFor(players) {
-            const deck = generateCardDeck(this.settings.shortGameDeck);
+            const deck = generateCardDeck(this.settings.deckSize);
             shuffleArray(deck);
             this.players.clear();
 
@@ -819,7 +837,7 @@
                 hands += p.deck.length;
             });
             const inPlay = this.deck.length + hands + this.getTableTopDeck().length;
-            const total = generateCardDeck(this.settings.shortGameDeck).length;
+            const total = generateCardDeck(this.settings.deckSize).length;
             return total - inPlay;
         }
 
@@ -830,7 +848,9 @@
             return {
                 player: { ...player, deck: [...player.deck] },
                 trump: { ...this.trump },
+                opening: { ...this.opening },
                 deckSize: this.getDeckSizeForPlayers(),
+                totalDeckSize: this.settings.deckSize,
                 discardSize: this.getDiscardSizeForPlayers(),
                 tableTop: Object.fromEntries(this.tableTop),
                 allowPassing: this.settings.allowPassing,
@@ -1033,6 +1053,7 @@
         suitOf,
         rankOf,
         cardName,
+        cardShortName,
         suitName,
         suitSymbol,
         isRedSuit,

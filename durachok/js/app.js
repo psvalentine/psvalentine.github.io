@@ -40,6 +40,8 @@
         arranged: null,
         seenRoundView: null,
         announcementTimer: null,
+        introActive: false,
+        introTimers: [],
         doneTimer: null,
         doneTimerKey: null,
         resultsShown: false,
@@ -228,28 +230,14 @@
     function syncSetupUI() {
         els.optPassing.checked = Boolean(P.get("allowPassing"));
 
-        const shortDeck = Boolean(P.get("shortGameDeck"));
-        const maxBots = shortDeck ? 5 : 7;
-        let botCount = Number(P.get("botCount")) || 1;
-        if (botCount > maxBots) {
-            botCount = maxBots;
-            P.set("botCount", botCount);
-        }
+        const deckSize = [24, 36, 52].includes(Number(P.get("deckSize")))
+            ? Number(P.get("deckSize"))
+            : 36;
+        const botCount = Math.min(3, Math.max(1, Number(P.get("botCount")) || 1));
 
-        // Rebuild bot count buttons dynamically for 36 (1-5) vs 52 (1-7)
-        els.botCountGroup.innerHTML = "";
-        for (let n = 1; n <= maxBots; n++) {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = `seg-btn${botCount === n ? " active" : ""}`;
-            btn.dataset.bots = String(n);
-            btn.textContent = String(n);
-            btn.addEventListener("click", () => {
-                P.set("botCount", n);
-                syncSetupUI();
-            });
-            els.botCountGroup.appendChild(btn);
-        }
+        els.botCountGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+            btn.classList.toggle("active", Number(btn.dataset.bots) === botCount);
+        });
 
         const diff = P.get("difficulty") || "normal";
         els.difficultyGroup.querySelectorAll(".seg-btn").forEach((btn) => {
@@ -257,8 +245,7 @@
         });
 
         els.deckGroup.querySelectorAll(".seg-btn").forEach((btn) => {
-            const isShort = btn.dataset.deck === "36";
-            btn.classList.toggle("active", isShort === shortDeck);
+            btn.classList.toggle("active", Number(btn.dataset.deck) === deckSize);
         });
 
         // Show "Вернуться в игру" if a game is currently paused
@@ -288,6 +275,13 @@
             resumeGame();
         });
 
+        els.botCountGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                P.set("botCount", Number(btn.dataset.bots));
+                syncSetupUI();
+            });
+        });
+
         els.difficultyGroup.querySelectorAll(".seg-btn").forEach((btn) => {
             btn.addEventListener("click", () => {
                 P.set("difficulty", btn.dataset.difficulty);
@@ -297,7 +291,7 @@
 
         els.deckGroup.querySelectorAll(".seg-btn").forEach((btn) => {
             btn.addEventListener("click", () => {
-                P.set("shortGameDeck", btn.dataset.deck === "36");
+                P.set("deckSize", Number(btn.dataset.deck));
                 syncSetupUI();
             });
         });
@@ -314,9 +308,11 @@
 
             const config = {
                 playerName,
-                botCount: Number(P.get("botCount")) || 1,
+                botCount: Math.min(3, Math.max(1, Number(P.get("botCount")) || 1)),
                 difficulty: P.get("difficulty") || "normal",
-                shortGameDeck: Boolean(P.get("shortGameDeck")),
+                deckSize: [24, 36, 52].includes(Number(P.get("deckSize")))
+                    ? Number(P.get("deckSize"))
+                    : 36,
                 allowPassing: Boolean(P.get("allowPassing")),
             };
             tryLockLandscape(true);
@@ -325,7 +321,16 @@
     }
 
     /* ---------------- Start / Stop Game ---------------- */
+    function clearIntroTimers() {
+        for (const t of state.introTimers) {
+            clearTimeout(t);
+        }
+        state.introTimers = [];
+        state.introActive = false;
+    }
+
     function cleanupTimers() {
+        clearIntroTimers();
         if (state.bots) {
             state.bots.stop();
             state.bots = null;
@@ -379,7 +384,7 @@
         const allPlayers = [config.playerName, ...botConfigs.map((b) => b.name)];
         const game = new E.Game(allPlayers, {
             randomisePlayerOrder: false,
-            shortGameDeck: config.shortGameDeck,
+            deckSize: config.deckSize,
             allowPassing: config.allowPassing,
         });
 
@@ -393,7 +398,12 @@
                 : config.difficulty === "hard"
                   ? "Сильный"
                   : "Обычный";
-        const deckLabel = config.shortGameDeck ? "36 карт" : "52 карты";
+        const deckLabel =
+            config.deckSize === 24
+                ? "24 карты"
+                : config.deckSize === 52
+                  ? "52 карты"
+                  : "36 карт";
         const passLabel = config.allowPassing ? "Переводной" : "Подкидной";
         els.gameModePill.innerHTML = `<strong>${deckLabel}</strong> · ${passLabel} · ${diffLabel}`;
 
@@ -402,13 +412,18 @@
 
         P.playSound("begin");
         renderHeaderControls();
+
+        // Prepare opening banner sequence before gameplay begins
+        const initialView = game.getStateForPlayer(config.playerName);
+        state.introActive = true;
+        state.seenRoundView = roundViewOf(initialView);
         renderAll([]);
 
         // Animate initial deal visually from deck
         requestAnimationFrame(() => animateInitialDeal(allPlayers.length));
 
-        // Let bots act after brief opening pause so player sees initial hand & announcement
-        state.bots.schedule(850);
+        // Show Banner 1 (who has lowest trump) -> Banner 2 (your role) -> start game
+        playOpeningSequence(initialView);
     }
 
     function openMenuFromGame() {
@@ -416,6 +431,12 @@
             returnToMenu();
             return;
         }
+        clearIntroTimers();
+        if (state.announcementTimer) {
+            clearTimeout(state.announcementTimer);
+            state.announcementTimer = null;
+        }
+        els.announcementWrap.innerHTML = "";
         if (state.bots) state.bots.pause();
         clearDoneTimer();
         els.actionCol.innerHTML = "";
@@ -447,7 +468,7 @@
 
     /* ---------------- Actions & Move Dispatch ---------------- */
     function playHumanMove(move) {
-        if (!state.game || state.game.isFinished()) return;
+        if (!state.game || state.game.isFinished() || state.introActive) return;
 
         // Snapshot current table card rects in case this move clears the table
         const tableSnapshot = snapshotTableCards();
@@ -455,7 +476,6 @@
         try {
             const actions = state.game.makeMove(state.humanName, move);
             state.selected = null;
-            if (state.bots) state.bots.clearRefused();
             afterActions(actions, tableSnapshot);
         } catch (_err) {
             // Silently ignore invalid move
@@ -758,6 +778,101 @@
         return { kind: "role", role: after.role, opponent, passedBy: null };
     }
 
+    const BANNER_MS = 1150;
+
+    function showAnnouncementBanner({ icon, title, detail, tone, trumpSuit, overCards = false }) {
+        els.announcementWrap.classList.toggle("over-cards", overCards);
+        const trumpAttr = trumpSuit ? ` data-trump="${trumpSuit}"` : "";
+        els.announcementWrap.innerHTML = `
+            <div class="announcement-card"${trumpAttr}>
+                <p class="announcement-title ${tone}">${icon}<span>${escapeHtml(title)}</span></p>
+                ${detail ? `<p class="announcement-detail">${escapeHtml(detail)}</p>` : ""}
+            </div>
+        `;
+
+        if (state.announcementTimer) clearTimeout(state.announcementTimer);
+        state.announcementTimer = setTimeout(() => {
+            els.announcementWrap.innerHTML = "";
+            state.announcementTimer = null;
+        }, BANNER_MS);
+    }
+
+    function roleBannerConfig(content) {
+        if (content.kind === "passed") {
+            return {
+                icon: ICONS.forward,
+                title: "Перевод!",
+                detail: content.byMe
+                    ? `Теперь защищается ${content.to}`
+                    : `${content.from} перевёл атаку на ${content.to}`,
+                tone: "tone-passed",
+            };
+        }
+        if (content.role === "attack") {
+            return {
+                icon: ICONS.swords,
+                title: "Ваш ход",
+                detail: content.opponent ? `Защищается ${content.opponent}` : "",
+                tone: "tone-attack",
+            };
+        }
+        return {
+            icon: ICONS.shield,
+            title: "Вы защищаетесь",
+            detail: content.passedBy
+                ? `${content.passedBy} перевёл атаку на вас`
+                : content.opponent
+                  ? `Атакует ${content.opponent}`
+                  : "",
+            tone: "tone-defend",
+        };
+    }
+
+    function playOpeningSequence(initialView) {
+        const { opening, trump } = initialView;
+        const starterName = opening?.starter || roundViewOf(initialView).attacker || "";
+        const lowestDetail = opening?.lowestTrumpCard
+            ? `Младший козырь: ${E.cardShortName(opening.lowestTrumpCard)}`
+            : "Козырей на руках нет — жребий";
+
+        // Banner 1: who has the lowest trump and goes first (1.1s)
+        showAnnouncementBanner({
+            icon: `<span class="announcement-suit" aria-hidden="true">${E.suitSymbol(trump.suit)}</span>`,
+            title: `${starterName} ходит`,
+            detail: lowestDetail,
+            tone: "tone-trump",
+            trumpSuit: trump.suit,
+            overCards: false,
+        });
+
+        const rv = roundViewOf(initialView);
+        const roleContent = computeAnnouncement(null, rv);
+
+        const finishIntro = () => {
+            state.introActive = false;
+            state.introTimers = [];
+            if (!state.game || state.game.isFinished()) return;
+            renderAll([]);
+            if (state.bots) state.bots.schedule(120);
+        };
+
+        if (roleContent) {
+            // Banner 2: "Ваш ход" or "Вы защищаетесь" with identical speed (1.1s)
+            const tRole = setTimeout(() => {
+                if (!state.game || !state.introActive) return;
+                showAnnouncementBanner({ ...roleBannerConfig(roleContent), overCards: false });
+            }, BANNER_MS);
+
+            // Start gameplay right after Banner 2 finishes
+            const tStart = setTimeout(finishIntro, BANNER_MS * 2);
+            state.introTimers.push(tRole, tStart);
+        } else {
+            // 3-4 player game where human is neither opening attacker nor defender
+            const tStart = setTimeout(finishIntro, BANNER_MS);
+            state.introTimers.push(tStart);
+        }
+    }
+
     function updateAnnouncement(view) {
         const rv = roundViewOf(view);
         if (state.seenRoundView && sameRoundView(state.seenRoundView, rv)) {
@@ -769,44 +884,7 @@
         const content = computeAnnouncement(prev, rv);
         if (!content) return;
 
-        let icon, title, detail, tone;
-        if (content.kind === "passed") {
-            icon = ICONS.forward;
-            title = "Перевод!";
-            detail = content.byMe
-                ? `Теперь защищается ${content.to}`
-                : `${content.from} перевёл атаку на ${content.to}`;
-            tone = "tone-passed";
-        } else if (content.role === "attack") {
-            icon = ICONS.swords;
-            title = "Ваш ход";
-            detail = content.opponent ? `Защищается ${content.opponent}` : "";
-            tone = "tone-attack";
-        } else {
-            icon = ICONS.shield;
-            title = "Вы защищаетесь";
-            detail = content.passedBy
-                ? `${content.passedBy} перевёл атаку на вас`
-                : content.opponent
-                  ? `Атакует ${content.opponent}`
-                  : "";
-            tone = "tone-defend";
-        }
-
-        const overCards = rv.tableSize > 0;
-        els.announcementWrap.classList.toggle("over-cards", overCards);
-        els.announcementWrap.innerHTML = `
-            <div class="announcement-card">
-                <p class="announcement-title ${tone}">${icon}<span>${escapeHtml(title)}</span></p>
-                ${detail ? `<p class="announcement-detail">${escapeHtml(detail)}</p>` : ""}
-            </div>
-        `;
-
-        if (state.announcementTimer) clearTimeout(state.announcementTimer);
-        state.announcementTimer = setTimeout(() => {
-            els.announcementWrap.innerHTML = "";
-            state.announcementTimer = null;
-        }, 1150);
+        showAnnouncementBanner({ ...roleBannerConfig(content), overCards: rv.tableSize > 0 });
     }
 
     /* ---------------- Auto-Done Countdown Timer ---------------- */
@@ -856,7 +934,9 @@
         const table = E.tableCards(view);
         const turn = E.turnOf(view);
         const hand = getCurrentHand(view);
-        const playable = new Set(hand.filter((card) => E.movesFor(view, card).length > 0));
+        const playable = state.introActive
+            ? new Set()
+            : new Set(hand.filter((card) => E.movesFor(view, card).length > 0));
 
         // Deselect if selected card is no longer playable
         if (state.selected && !playable.has(state.selected)) {
@@ -1099,7 +1179,7 @@
             els.tableArea.appendChild(placeBtn);
         }
 
-        if (table.length === 0 && !(targets && targets.place)) {
+        if (table.length === 0 && !(targets && targets.place) && !state.introActive) {
             const emptyMsg = document.createElement("p");
             emptyMsg.className = "table-empty-msg";
             emptyMsg.textContent = "Стол чист.";
@@ -1137,7 +1217,9 @@
     }
 
     function renderPlayerSection(view, table, turn, hand, playable, places, seenHands) {
-        const mustAct = turn.kind === "lead" || turn.kind === "attack" || turn.kind === "defend";
+        const mustAct =
+            !state.introActive &&
+            (turn.kind === "lead" || turn.kind === "attack" || turn.kind === "defend");
         const canPass =
             view.player.action === "defend" && hand.some((card) => E.canPlace(view, card));
 
@@ -1589,7 +1671,7 @@
 
     /* ---------------- Preload Card Images ---------------- */
     function preloadCards() {
-        const allCards = E.generateCardDeck(false);
+        const allCards = E.generateCardDeck(52);
         for (const code of allCards) {
             const img = new Image();
             img.src = `./assets/cards/${code}.svg`;

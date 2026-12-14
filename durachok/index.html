@@ -15,7 +15,7 @@
         href="https://fonts.googleapis.com/css2?family=Cabin:ital,wght@0,400..700;1,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap"
         rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=8" />
+    <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
     <!-- Temporary flying cards layer for deal / play / discard animations -->
@@ -59,8 +59,6 @@
                         <button type="button" class="seg-btn" data-bots="1">1</button>
                         <button type="button" class="seg-btn" data-bots="2">2</button>
                         <button type="button" class="seg-btn" data-bots="3">3</button>
-                        <button type="button" class="seg-btn" data-bots="4">4</button>
-                        <button type="button" class="seg-btn" data-bots="5">5</button>
                     </div>
                 </div>
 
@@ -76,6 +74,7 @@
                 <div class="field">
                     <span class="field-label">Колода</span>
                     <div id="deck-group" class="segmented" role="radiogroup" aria-label="Размер колоды">
+                        <button type="button" class="seg-btn" data-deck="24">24 карты</button>
                         <button type="button" class="seg-btn" data-deck="36">36 карт</button>
                         <button type="button" class="seg-btn" data-deck="52">52 карты</button>
                     </div>
@@ -219,9 +218,9 @@
     </div>
     </div>
 
-    <script defer src="./js/engine.js?v=7"></script>
-    <script defer src="./js/bots.js?v=7"></script>
-    <script defer src="./js/sound.js?v=7"></script>
-    <script defer src="./js/app.js?v=7"></script>
+    <script defer src="./js/engine.js?v=11"></script>
+    <script defer src="./js/bots.js?v=11"></script>
+    <script defer src="./js/sound.js?v=11"></script>
+    <script defer src="./js/app.js?v=11"></script>
 </body>
 </html>

@@ -1053,6 +1053,12 @@ button {
 .tone-attack { color: var(--amber-soft); }
 .tone-defend { color: var(--sky-soft); }
 .tone-passed { color: var(--violet-soft); }
+.tone-trump { color: var(--trump, var(--amber-soft)); }
+
+.announcement-suit {
+    line-height: 1;
+    font-style: normal;
+}
 
 @keyframes announce-fade {
     0% {

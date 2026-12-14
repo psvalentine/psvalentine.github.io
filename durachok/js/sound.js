@@ -13,7 +13,7 @@
         playerName: "Игрок",
         botCount: 1,
         difficulty: "normal",
-        shortGameDeck: true,
+        deckSize: 36,
         allowPassing: false,
         wins: 0,
         games: 0,
@@ -23,7 +23,14 @@
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (!raw) return { ...DEFAULTS };
-            return { ...DEFAULTS, ...JSON.parse(raw) };
+            const parsed = { ...DEFAULTS, ...JSON.parse(raw) };
+            if (![24, 36, 52].includes(Number(parsed.deckSize))) {
+                parsed.deckSize = parsed.shortGameDeck === false ? 52 : 36;
+            }
+            parsed.deckSize = Number(parsed.deckSize);
+            parsed.botCount = Math.min(3, Math.max(1, Number(parsed.botCount) || 1));
+            delete parsed.shortGameDeck;
+            return parsed;
         } catch (_e) {
             return { ...DEFAULTS };
         }
