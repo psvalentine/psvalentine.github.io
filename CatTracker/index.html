@@ -7,9 +7,8 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐾</text></svg>">
     <style>
-        
         :root {
-            --spacing: 25px; 
+            --spacing: 25px;
             --bg-color: #f4f6f8;
             --card-bg: #ffffff;
             --text-main: #2d3436;
@@ -17,6 +16,47 @@
             --green: #00b894;
             --red: #ff7675;
             --blue: #0984e3;
+            --card-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            --btn-hover-shadow: 0 12px 25px rgba(0,0,0,0.1);
+            --card-border-default: #dfe6e9;
+            --badge-home-bg: #e6fffa;
+            --badge-home-text: #006353;
+            --badge-outside-bg: #fff0f0;
+            --badge-outside-text: #c0392b;
+            --divider: #f0f0f0;
+            --history-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            --history-hover-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            --history-content-bg: #fafafa;
+            --scrollbar-thumb: #dfe6e9;
+            --log-divider: #eee;
+            --log-time-color: #333;
+            --setup-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            --google-btn-bg: #ffffff;
+            --google-btn-border: 1px solid transparent;
+        }
+
+        html.dark {
+            --bg-color: #121417;
+            --card-bg: #1e2229;
+            --text-main: #e8ecef;
+            --text-sec: #9aa4ad;
+            --card-shadow: 0 8px 20px rgba(0,0,0,0.35);
+            --btn-hover-shadow: 0 12px 25px rgba(0,0,0,0.45);
+            --card-border-default: #343b46;
+            --badge-home-bg: rgba(0, 184, 148, 0.18);
+            --badge-home-text: #55efc4;
+            --badge-outside-bg: rgba(255, 118, 117, 0.18);
+            --badge-outside-text: #ff9f9f;
+            --divider: #2c323b;
+            --history-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            --history-hover-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            --history-content-bg: #171a20;
+            --scrollbar-thumb: #38404c;
+            --log-divider: #262b33;
+            --log-time-color: #b2bec3;
+            --setup-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            --google-btn-bg: #2a2f38;
+            --google-btn-border: 1px solid rgba(255,255,255,0.08);
         }
 
         * { box-sizing: border-box; }
@@ -28,40 +68,70 @@
             margin: 0;
             min-height: 100vh;
             padding: var(--spacing);
-            
             display: flex;
             flex-direction: column;
             align-items: center;
         }
 
-        h1 { 
-            margin: 0; 
+        h1 {
+            margin: 0;
             margin-bottom: var(--spacing);
-            font-size: 2rem; 
+            font-size: 2rem;
             text-align: center;
             line-height: 1.2;
         }
-        
-        .subtitle { 
+
+        .profile-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: var(--spacing);
+            max-width: 100%;
+        }
+
+        .subtitle {
             font-size: 1.1rem;
             font-weight: 500;
-            color: var(--text-main); 
+            color: var(--text-main);
             margin: 0;
-            margin-bottom: var(--spacing);
             background-color: var(--card-bg);
             padding: 15px 30px;
             border-radius: 24px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            box-shadow: var(--card-shadow);
             display: inline-flex;
             align-items: center;
             gap: 15px;
         }
 
+        .theme-toggle-btn {
+            font-size: 1.35rem;
+            line-height: 1;
+            color: var(--text-main);
+            background-color: var(--card-bg);
+            padding: 15px 18px;
+            height: 66px;
+            min-width: 66px;
+            border-radius: 24px;
+            box-shadow: var(--card-shadow);
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s, color 0.2s;
+            flex-shrink: 0;
+        }
+        .theme-toggle-btn:hover { transform: translateY(-2px); box-shadow: var(--btn-hover-shadow); }
+        .theme-toggle-btn:active { transform: scale(0.98); }
+
         #cats-container {
-            width: 100%; max-width: 600px;
-            display: grid; 
-            gap: var(--spacing); 
-            margin-bottom: var(--spacing); 
+            width: 100%;
+            max-width: 600px;
+            display: grid;
+            gap: var(--spacing);
+            margin-bottom: var(--spacing);
         }
 
         .cat-card {
@@ -69,32 +139,29 @@
             border-radius: 24px;
             padding: 25px;
             position: relative;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            box-shadow: var(--card-shadow);
             transition: transform 0.2s, box-shadow 0.2s;
-            border-left: 6px solid #dfe6e9;
+            border-left: 6px solid var(--card-border-default);
             text-align: center;
         }
         .cat-card.home { border-left-color: var(--green); }
-        .cat-card.home .status-badge { background: #e6fffa; color: #006353; }
+        .cat-card.home .status-badge { background: var(--badge-home-bg); color: var(--badge-home-text); }
         .cat-card.outside { border-left-color: var(--red); }
-        .cat-card.outside .status-badge { background: #fff0f0; color: #c0392b; }
+        .cat-card.outside .status-badge { background: var(--badge-outside-bg); color: var(--badge-outside-text); }
 
         .header-row { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
         .cat-name { font-size: 1.8rem; font-weight: 700; margin: 0; }
-        .status-badge { padding: 6px 16px; border-radius: 20px; font-weight: bold; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; display: inline-block; }
+        .status-badge { padding: 6px 16px; border-radius: 24px; font-weight: bold; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; display: inline-block; }
         .timer-display { font-size: 2.5rem; font-family: 'Courier New', monospace; font-weight: bold; margin: 10px 0; color: var(--text-main); letter-spacing: -1px; }
-        .meta-info { font-size: 1rem; color: var(--text-main); margin-bottom: 25px; min-height: 1.2em; border-top: 1px solid #f0f0f0; padding-top: 20px; margin-top: 15px; }
+        .meta-info { font-size: 1rem; color: var(--text-main); margin-bottom: 25px; min-height: 1.2em; border-top: 1px solid var(--divider); padding-top: 20px; margin-top: 15px; }
 
         .main-btn {
-            width: 100%; padding: 16px; border: none; border-radius: 16px;
+            width: 100%; padding: 16px; border: none; border-radius: 24px;
             font-size: 1.1rem; font-weight: 700; cursor: pointer; color: white; transition: 0.2s;
             display: flex; justify-content: center; align-items: center; gap: 10px;
             box-shadow: 0 4px 10px rgba(0,0,0,0.15);
         }
-        
-        .main-btn:hover, .main-btn:active {
-            filter: brightness(1.1); 
-        }
+        .main-btn:hover, .main-btn:active { filter: brightness(1.1); }
 
         .home .main-btn { background: linear-gradient(135deg, #00b894, #00cec9); }
         .home .main-btn:active { transform: scale(0.98); background: #00b894; }
@@ -105,18 +172,15 @@
         #history-log {
             width: 100%; max-width: 600px;
             margin-bottom: var(--spacing);
-            background: white; border-radius: 20px; 
-            padding: 0; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-            display: none; 
-            overflow: hidden; 
+            background: var(--card-bg); border-radius: 24px;
+            padding: 0;
+            box-shadow: var(--history-shadow);
+            display: none;
+            overflow: hidden;
             cursor: pointer;
             transition: box-shadow 0.2s;
         }
-        
-        #history-log:hover {
-            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
-        }
+        #history-log:hover { box-shadow: var(--history-hover-shadow); }
 
         .history-header {
             padding: 20px;
@@ -127,10 +191,31 @@
             font-weight: 700;
             font-size: 1.1rem;
             user-select: none;
-            background: white;
+            background: var(--card-bg);
             position: relative;
             z-index: 2;
         }
+
+        .tg-bot-btn {
+            width: 100%; max-width: 600px;
+            margin-bottom: var(--spacing);
+            background: var(--card-bg);
+            color: var(--text-main);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: var(--history-shadow);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-decoration: none;
+            cursor: pointer;
+            transition: box-shadow 0.2s, transform 0.2s;
+        }
+        .tg-bot-btn:hover { box-shadow: var(--history-hover-shadow); }
+        .tg-bot-btn:active { transform: scale(0.98); }
 
         .toggle-arrow {
             transition: transform 0.3s ease;
@@ -143,73 +228,64 @@
             opacity: 0;
             overflow-y: auto;
             transition: max-height 0.5s ease-out, opacity 0.3s ease-out;
-            background: #fafafa;
-            border-top: 1px solid #f0f0f0;
-            scrollbar-width: thin; 
-            scrollbar-color: #dfe6e9 #fafafa;
+            background: var(--history-content-bg);
+            border-top: 1px solid var(--divider);
+            scrollbar-width: thin;
+            scrollbar-color: var(--scrollbar-thumb) var(--history-content-bg);
         }
 
         .history-content::-webkit-scrollbar { width: 6px; }
-        .history-content::-webkit-scrollbar-track { background: #fafafa; }
-        .history-content::-webkit-scrollbar-thumb { background-color: #dfe6e9; border-radius: 10px; }
+        .history-content::-webkit-scrollbar-track { background: var(--history-content-bg); }
+        .history-content::-webkit-scrollbar-thumb { background-color: var(--scrollbar-thumb); border-radius: 10px; }
 
-        #history-log.expanded .history-content {
-            max-height: 450px; 
-            opacity: 1;
-        }
+        #history-log.expanded .history-content { max-height: 450px; opacity: 1; }
+        #history-log.expanded .toggle-arrow { transform: rotate(180deg); }
 
-        #history-log.expanded .toggle-arrow {
-            transform: rotate(180deg);
-        }
-        
-        #log-list {
-            padding: 10px 20px 40px 20px;
-        }
+        #log-list { padding: 10px 20px 40px 20px; }
 
-        .log-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; text-align: left; }
+        .log-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--log-divider); text-align: left; }
         .log-item:last-child { border-bottom: none; }
-        .log-time { font-size: 0.9rem; color: #333; font-weight: 600; min-width: 80px; text-align: right; white-space: nowrap; }
+        .log-time { font-size: 0.9rem; color: var(--log-time-color); font-weight: 600; min-width: 80px; text-align: right; white-space: nowrap; }
         .log-text { font-size: 0.95rem; color: var(--text-main); }
-        .user-avatar { width: 36px; height: 36px; border-radius: 50%; vertical-align: middle; margin-right: 0px;}
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; vertical-align: middle; margin-right: 0; }
 
         .logout-btn {
             font-size: 1.1rem;
-            font-weight: 600; 
+            font-weight: 600;
             color: var(--text-main);
             background-color: var(--card-bg);
             padding: 15px 30px;
             border-radius: 24px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            box-shadow: var(--card-shadow);
             border: none;
             display: inline-flex; align-items: center; justify-content: center; gap: 10px;
             cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
-            margin: 0; 
+            margin: 0;
         }
-        .logout-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(0,0,0,0.1); }
+        .logout-btn:hover { transform: translateY(-2px); box-shadow: var(--btn-hover-shadow); }
         .logout-btn:active { transform: scale(0.98); }
 
         #setup {
             background: var(--card-bg);
             padding: 40px 30px;
             border-radius: 24px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            box-shadow: var(--setup-shadow);
             text-align: center;
             max-width: 380px; width: 100%;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            
-            display: none; 
-            margin: auto; 
+            flex-direction: column; align-items: center; justify-content: center;
+            display: none;
+            margin: auto;
         }
 
         .google-btn {
             display: flex; align-items: center; justify-content: center; gap: 15px;
-            background: white; color: var(--text-main); border: none; 
+            background: var(--google-btn-bg); color: var(--text-main); border: var(--google-btn-border);
             border-radius: 24px; padding: 15px 30px;
-            font-size: 1.1rem; font-weight: 600; 
+            font-size: 1.1rem; font-weight: 600;
             cursor: pointer; width: 100%; transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.05); white-space: nowrap; 
+            box-shadow: var(--card-shadow); white-space: nowrap;
         }
-        .google-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(0,0,0,0.1); background: white; }
+        .google-btn:hover { transform: translateY(-2px); box-shadow: var(--btn-hover-shadow); background: var(--google-btn-bg); }
         .google-btn:active { transform: scale(0.98); }
 
         #loader {
@@ -219,8 +295,8 @@
             justify-content: center;
             margin: auto;
             font-size: 1.2rem;
-            color: var(--text-main); 
-            font-weight: 600; 
+            color: var(--text-main);
+            font-weight: 600;
         }
         .loader-icon {
             font-size: 3rem;
@@ -235,16 +311,18 @@
             .google-btn, .logout-btn { font-weight: 500; }
             .log-item { flex-direction: column; align-items: center; gap: 5px; text-align: center; }
             .log-text { font-size: 0.9rem; text-align: center; }
-            .log-time { font-size: 0.75rem; min-width: auto; margin-left: 0; color: #333; width: 100%; text-align: center; }
-        }
-        
-        @media (orientation: landscape) and (max-height: 600px) {
-            #history-log.expanded .history-content {
-                max-height: 300px;
-            }
+            .log-time { font-size: 0.75rem; min-width: auto; margin-left: 0; color: var(--log-time-color); width: 100%; text-align: center; }
         }
 
+        @media (orientation: landscape) and (max-height: 600px) {
+            #history-log.expanded .history-content { max-height: 300px; }
+        }
     </style>
+    <script>
+        if (localStorage.getItem('cat-tracker-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
 </head>
 <body>
 
@@ -256,7 +334,7 @@
     <div id="setup" style="display: none;">
         <h2>🔒 Доступ ограничен</h2>
         <p style="margin-bottom: 25px; color: var(--text-main);">Войдите через Google, чтобы управлять котами.</p>
-        
+
         <button class="google-btn" onclick="loginWithGoogle()">
             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20">
             Войти через Google
@@ -265,11 +343,14 @@
 
     <div id="app" style="display:none; width: 100%; flex-direction: column; align-items: center;">
         <h1>🐈 Кото-Трекер</h1>
-        
-        <div class="subtitle" id="welcome-text">Загрузка...</div>
+
+        <div class="profile-row">
+            <div class="subtitle" id="welcome-text">Загрузка...</div>
+            <button class="theme-toggle-btn" id="theme-toggle" onclick="toggleTheme()" title="Сменить тему" aria-label="Сменить тему">🌙</button>
+        </div>
 
         <div id="cats-container"></div>
-        
+
         <div id="history-log" onclick="toggleHistory()">
             <div class="history-header">
                 📜 История похождений <span class="toggle-arrow">▼</span>
@@ -278,7 +359,15 @@
                 <div id="log-list">Загрузка...</div>
             </div>
         </div>
-        
+
+        <a class="tg-bot-btn" href="https://t.me/CatTrackerAidBot" target="_blank" rel="noopener noreferrer">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="12" fill="#2AABEE"></circle>
+                <path d="M17.4 7.3L15.3 17.2C15.1 17.9 14.7 18.1 14.1 17.8L10.8 15.3L9.2 16.8C9 17 8.9 17.1 8.5 17.1L8.8 13.8L14.9 8.3C15.2 8.1 14.8 7.9 14.5 8.1L6.9 12.9L3.7 11.9C3 11.7 3 11.2 3.9 10.8L16.4 6C17 5.8 17.6 6.2 17.4 7.3Z" fill="white"></path>
+            </svg>
+            Бот в Телеграм
+        </a>
+
         <button class="logout-btn" onclick="logout()">
             Выйти из аккаунта
         </button>
@@ -286,9 +375,9 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, collection, doc, setDoc, onSnapshot, query, orderBy, limit, addDoc } 
+        import { getFirestore, collection, doc, setDoc, onSnapshot, query, orderBy, limit, addDoc }
         from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } 
+        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
         from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
         const ALLOWED_EMAILS = [
@@ -297,15 +386,15 @@
             'r97r97r97@gmail.com'
         ];
 
-        const TG_BOT_TOKEN = "8493719272:AAECZHw1QKQ6nPxlu1lopPOcALDQpXV3jiA"; 
-        
+        const TG_BOT_TOKEN = "8493719272:AAECZHw1QKQ6nPxlu1lopPOcALDQpXV3jiA";
+
         const FAMILY_MEMBERS = [
             { googleName: "ps valentyn", tgId: "589123479" },
             { googleName: "Татьяна Иванова", tgId: "802159305" },
-            { googleName: "Serg Ivanov", tgId: "281514391" } 
+            { googleName: "Serg Ivanov", tgId: "281514391" }
         ];
 
-        const APP_URL = "https://psvalentine.github.io/CatTracker/"; 
+        const APP_URL = "https://psvalentine.github.io/CatTracker/";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCfgJ44i1k7eU_HvH2S_yooGckivopXgJo",
@@ -318,14 +407,31 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-        const auth = getAuth(app); 
+        const auth = getAuth(app);
         const provider = new GoogleAuthProvider();
 
         const MY_CATS = ["Федя", "Кузя"];
-        let currentUser = null; 
+        let currentUser = null;
 
-        const soundOut = new Audio("https://actions.google.com/sounds/v1/doors/deadbolt_lock.ogg"); 
-        const soundIn = new Audio("https://actions.google.com/sounds/v1/animals/cat_purr_close.ogg"); 
+        const soundOut = new Audio("https://actions.google.com/sounds/v1/doors/deadbolt_lock.ogg");
+        const soundIn = new Audio("https://actions.google.com/sounds/v1/animals/cat_purr_close.ogg");
+
+        function updateThemeButton() {
+            const btn = document.getElementById('theme-toggle');
+            if (!btn) return;
+            const isDark = document.documentElement.classList.contains('dark');
+            btn.textContent = isDark ? '☀️' : '🌙';
+            btn.title = isDark ? 'Светлая тема' : 'Тёмная тема';
+            btn.setAttribute('aria-label', btn.title);
+        }
+
+        window.toggleTheme = () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('cat-tracker-theme', isDark ? 'dark' : 'light');
+            updateThemeButton();
+        };
+
+        updateThemeButton();
 
         window.loginWithGoogle = () => {
             signInWithPopup(auth, provider)
@@ -351,7 +457,7 @@
 
             FAMILY_MEMBERS.forEach(member => {
                 if (senderTgId && member.tgId === senderTgId) {
-                    return; 
+                    return;
                 }
 
                 const url = `https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`;
@@ -385,13 +491,13 @@
                 currentUser = user;
                 setupDiv.style.display = 'none';
                 appDiv.style.display = 'flex';
-                
+
                 const displayName = user.displayName || user.email.split('@')[0];
                 document.getElementById('welcome-text').innerHTML = `
                     <img src="${user.photoURL}" class="user-avatar"> 
                     <b>${displayName}</b>
                 `;
-                initAppListeners(); 
+                initAppListeners();
             } else {
                 setupDiv.style.display = 'flex';
                 appDiv.style.display = 'none';
@@ -401,7 +507,7 @@
 
         function initAppListeners() {
             const container = document.getElementById('cats-container');
-            if(container.innerHTML === "") {
+            if (container.innerHTML === "") {
                 MY_CATS.forEach(cat => {
                     container.innerHTML += `
                         <div class="cat-card home" id="card-${cat}">
@@ -423,20 +529,20 @@
             onSnapshot(q, (snapshot) => {
                 const historyLog = document.getElementById('history-log');
                 const list = document.getElementById('log-list');
-                
+
                 if (snapshot.empty) {
-                    historyLog.style.display = 'none'; 
-                    historyLog.classList.remove('expanded'); 
+                    historyLog.style.display = 'none';
+                    historyLog.classList.remove('expanded');
                 } else {
-                    historyLog.style.display = 'block'; 
-                    
+                    historyLog.style.display = 'block';
+
                     list.innerHTML = "";
                     snapshot.forEach((doc) => {
                         const d = doc.data();
                         const date = new Date(d.timestamp);
-                        const timeStr = date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                        const dayStr = date.toLocaleDateString([], {day: 'numeric', month: 'numeric'});
-                        
+                        const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        const dayStr = date.toLocaleDateString([], { day: 'numeric', month: 'numeric' });
+
                         list.innerHTML += `
                             <div class="log-item">
                                 <div class="log-text">
@@ -486,7 +592,7 @@
         }
 
         window.handleToggle = async (catName) => {
-            if(!currentUser) return alert("Сначала войдите!");
+            if (!currentUser) return alert("Сначала войдите!");
             const btn = document.getElementById(`btn-${catName}`);
             const oldText = btn.innerText;
             btn.innerText = "⏳ Секунду...";
@@ -512,12 +618,12 @@
                 });
 
                 const dateObj = new Date(now);
-                const timeStr = dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                const dayStr = dateObj.toLocaleDateString([], {day: 'numeric', month: 'numeric'});
-                
+                const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const dayStr = dateObj.toLocaleDateString([], { day: 'numeric', month: 'numeric' });
+
                 const actionStr = newStatus ? "выпустил(а)" : "впустил(а)";
                 const emoji = newStatus ? "🌳" : "🏠";
-                
+
                 const tgMessage = `<b>${userName}</b> ${actionStr}: <b>${catName}</b> ${emoji}\n${dayStr} в ${timeStr}\n\n<a href="${APP_URL}">Кото-Трекер</a>`;
 
                 sendTelegramNotification(tgMessage, userName);
@@ -540,7 +646,7 @@
                 const m = Math.floor((diff % 3600000) / 60000);
                 const s = Math.floor((diff % 60000) / 1000);
                 const el = document.getElementById(`timer-${cat}`);
-                if(el) el.innerText = `${pad(h)}:${pad(m)}:${pad(s)}`;
+                if (el) el.innerText = `${pad(h)}:${pad(m)}:${pad(s)}`;
             };
             tick();
             intervals[cat] = setInterval(tick, 1000);
