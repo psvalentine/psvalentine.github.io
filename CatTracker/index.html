@@ -666,5 +666,10 @@
         function stopTimer(cat) { if (intervals[cat]) clearInterval(intervals[cat]); }
         function pad(n) { return n < 10 ? '0' + n : n; }
     </script>
+<script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js');
+        }
+    </script>
 </body>
 </html>
