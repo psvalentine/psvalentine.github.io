@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.psvalentine.cattracker",
+        "sha256_cert_fingerprints": ["B0:AA:F4:42:CB:A4:85:98:F5:89:A3:4F:F9:00:13:32:95:F9:4B:70:D6:5C:19:8B:94:74:7F:84:2E:12:EB:16"]
+      }
+    }]
