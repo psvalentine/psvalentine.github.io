@@ -1,8 +1,10 @@
 {
+  "id": "/CatTracker/",
   "name": "Кото-Трекер",
   "short_name": "Кото-Трекер",
-  "start_url": ".",
-  "display": "fullscreen",
+  "start_url": "/CatTracker/",
+  "scope": "/CatTracker/",
+  "display": "standalone",
   "background_color": "#f4f6f8",
   "theme_color": "#f4f6f8",
   "icons": [
