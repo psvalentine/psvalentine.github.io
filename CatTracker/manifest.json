@@ -2,7 +2,7 @@
   "name": "Кото-Трекер",
   "short_name": "Кото-Трекер",
   "start_url": ".",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#f4f6f8",
   "theme_color": "#f4f6f8",
   "icons": [
