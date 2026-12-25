@@ -374,7 +374,7 @@
         </a>
 
         <div class="controls-row">
-            <button class="icon-toggle-btn" id="theme-toggle" onclick="toggleTheme()" title="Сменить тему" aria-label="Сменить тему">🌙</button>
+            <button class="icon-toggle-btn" id="theme-toggle" onclick="toggleTheme()" title="Сделать темно" aria-label="Сделать темно">☀️</button>
             <button class="icon-toggle-btn" id="sound-toggle" onclick="toggleSound()" title="Выключить звук" aria-label="Выключить звук">🔊</button>
         </div>
 
@@ -430,8 +430,8 @@
             const btn = document.getElementById('theme-toggle');
             if (!btn) return;
             const isDark = document.documentElement.classList.contains('dark');
-            btn.textContent = isDark ? '☀️' : '🌙';
-            btn.title = isDark ? 'Светлая тема' : 'Тёмная тема';
+            btn.textContent = isDark ? '🌙' : '☀️';
+            btn.title = isDark ? 'Сделать светло' : 'Сделать темно';
             btn.setAttribute('aria-label', btn.title);
         }
 
