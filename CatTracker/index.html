@@ -88,21 +88,12 @@
             line-height: 1.2;
         }
 
-        .profile-row {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: var(--spacing);
-            max-width: 100%;
-        }
-
         .subtitle {
             font-size: 1.1rem;
             font-weight: 500;
             color: var(--text-main);
             margin: 0;
+            margin-bottom: var(--spacing);
             background-color: var(--card-bg);
             padding: 15px 30px;
             border-radius: 24px;
@@ -110,9 +101,18 @@
             display: inline-flex;
             align-items: center;
             gap: 15px;
+            max-width: 100%;
         }
 
-        .theme-toggle-btn {
+        .controls-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: var(--spacing);
+        }
+
+        .icon-toggle-btn {
             font-size: 1.35rem;
             line-height: 1;
             color: var(--text-main);
@@ -130,8 +130,8 @@
             transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s, color 0.2s;
             flex-shrink: 0;
         }
-        .theme-toggle-btn:hover { transform: translateY(-2px); box-shadow: var(--btn-hover-shadow); }
-        .theme-toggle-btn:active { transform: scale(0.98); }
+        .icon-toggle-btn:hover { transform: translateY(-2px); box-shadow: var(--btn-hover-shadow); }
+        .icon-toggle-btn:active { transform: scale(0.98); }
 
         #cats-container {
             width: 100%;
@@ -352,10 +352,7 @@
     <div id="app" style="display:none; width: 100%; flex-direction: column; align-items: center;">
         <h1>🐈 Кото-Трекер</h1>
 
-        <div class="profile-row">
-            <div class="subtitle" id="welcome-text">Загрузка...</div>
-            <button class="theme-toggle-btn" id="theme-toggle" onclick="toggleTheme()" title="Сменить тему" aria-label="Сменить тему">🌙</button>
-        </div>
+        <div class="subtitle" id="welcome-text">Загрузка...</div>
 
         <div id="cats-container"></div>
 
@@ -375,6 +372,11 @@
             </svg>
             Бот в Телеграм
         </a>
+
+        <div class="controls-row">
+            <button class="icon-toggle-btn" id="theme-toggle" onclick="toggleTheme()" title="Сменить тему" aria-label="Сменить тему">🌙</button>
+            <button class="icon-toggle-btn" id="sound-toggle" onclick="toggleSound()" title="Выключить звук" aria-label="Выключить звук">🔊</button>
+        </div>
 
         <button class="logout-btn" onclick="logout()">
             Выйти из аккаунта
@@ -443,7 +445,33 @@
             updateThemeButton();
         };
 
+        function isSoundEnabled() {
+            return localStorage.getItem('cat-tracker-sound') !== 'off';
+        }
+
+        function updateSoundButton() {
+            const btn = document.getElementById('sound-toggle');
+            if (!btn) return;
+            const enabled = isSoundEnabled();
+            btn.textContent = enabled ? '🔊' : '🔇';
+            btn.title = enabled ? 'Выключить звук' : 'Включить звук';
+            btn.setAttribute('aria-label', btn.title);
+        }
+
+        window.toggleSound = () => {
+            const nextEnabled = !isSoundEnabled();
+            localStorage.setItem('cat-tracker-sound', nextEnabled ? 'on' : 'off');
+            if (!nextEnabled) {
+                soundOut.pause();
+                soundOut.currentTime = 0;
+                soundIn.pause();
+                soundIn.currentTime = 0;
+            }
+            updateSoundButton();
+        };
+
         updateThemeButton();
+        updateSoundButton();
 
         window.loginWithGoogle = () => {
             signInWithPopup(auth, provider)
@@ -616,10 +644,14 @@
                 const now = Date.now();
                 const userName = currentUser.displayName || currentUser.email.split('@')[0];
 
-                if (newStatus) {
-                    soundOut.play().catch(e => console.log("Звук не сработал"));
-                } else {
-                    soundIn.play().catch(e => console.log("Звук не сработал"));
+                if (isSoundEnabled()) {
+                    if (newStatus) {
+                        soundOut.currentTime = 0;
+                        soundOut.play().catch(e => console.log("Звук не сработал"));
+                    } else {
+                        soundIn.currentTime = 0;
+                        soundIn.play().catch(e => console.log("Звук не сработал"));
+                    }
                 }
 
                 await setDoc(doc(db, "status", catName), {
@@ -666,7 +698,7 @@
         function stopTimer(cat) { if (intervals[cat]) clearInterval(intervals[cat]); }
         function pad(n) { return n < 10 ? '0' + n : n; }
     </script>
-<script>
+    <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js');
         }
