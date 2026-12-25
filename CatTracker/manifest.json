@@ -2,6 +2,7 @@
   "id": "/CatTracker/",
   "name": "Кото-Трекер",
   "short_name": "Кото-Трекер",
+  "description": "Семейный трекер котов",
   "start_url": "/CatTracker/",
   "scope": "/CatTracker/",
   "display": "standalone",
@@ -9,14 +10,16 @@
   "theme_color": "#f4f6f8",
   "icons": [
     {
-      "src": "icon.png",
+      "src": "/CatTracker/icon.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "icon.png",
+      "src": "/CatTracker/icon.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
