@@ -6,7 +6,7 @@
     <meta name="theme-color" id="theme-color-meta" content="#f4f6f8">
     <title>Кото-Трекер</title>
     <link rel="manifest" href="/CatTracker/manifest.json">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>❄️</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>ᓚᘏᗢ</text></svg>">
     <style>
         :root {
             color-scheme: light;
@@ -331,6 +331,60 @@
         @media (orientation: landscape) and (max-height: 600px) {
             #history-log.expanded .history-content { max-height: 300px; }
         }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 9999;
+            --snow: rgba(116, 185, 255, 0.75);
+        }
+
+        html.dark body::before,
+        html.dark body::after {
+            --snow: rgba(255, 255, 255, 0.85);
+        }
+
+        body::before {
+            top: -260px;
+            background-size: 260px 260px;
+            background-image:
+                radial-gradient(2px 2px at 35px 45px, var(--snow) 60%, transparent 100%),
+                radial-gradient(2px 2px at 115px 130px, var(--snow) 60%, transparent 100%),
+                radial-gradient(2.5px 2.5px at 205px 75px, var(--snow) 60%, transparent 100%),
+                radial-gradient(2px 2px at 70px 215px, var(--snow) 60%, transparent 100%),
+                radial-gradient(2.5px 2.5px at 185px 200px, var(--snow) 60%, transparent 100%);
+            animation: snowFallNear 7s linear infinite;
+        }
+
+        body::after {
+            top: -360px;
+            opacity: 0.65;
+            background-size: 360px 360px;
+            background-image:
+                radial-gradient(1.5px 1.5px at 50px 90px, var(--snow) 60%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 160px 40px, var(--snow) 60%, transparent 100%),
+                radial-gradient(2px 2px at 290px 120px, var(--snow) 60%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 110px 260px, var(--snow) 60%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 235px 215px, var(--snow) 60%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 320px 310px, var(--snow) 60%, transparent 100%);
+            animation: snowFallFar 13s linear infinite;
+        }
+
+        @keyframes snowFallNear {
+            from { transform: translate3d(0, 0, 0); }
+            to   { transform: translate3d(0, 260px, 0); }
+        }
+
+        @keyframes snowFallFar {
+            from { transform: translate3d(0, 0, 0); }
+            to   { transform: translate3d(0, 360px, 0); }
+        }
+
     </style>
     <script>
         if (localStorage.getItem('cat-tracker-theme') === 'dark') {
