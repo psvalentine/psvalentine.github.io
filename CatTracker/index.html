@@ -485,6 +485,14 @@
         const provider = new GoogleAuthProvider();
 
         const MY_CATS = ["Федя", "Кузя"];
+        const CAT_ACCUSATIVE = {
+            "Федя": "Федю",
+            "Кузя": "Кузю"
+        };
+
+        function getCatAccusative(catName) {
+            return CAT_ACCUSATIVE[catName] || catName;
+        }
         let currentUser = null;
 
         const soundOut = new Audio("https://actions.google.com/sounds/v1/doors/deadbolt_lock.ogg");
@@ -677,7 +685,7 @@
                             <div class="log-item">
                                 <div class="log-text">
                                     <b>${d.user}</b> ${actionText} 
-                                    <span style="white-space: nowrap;"><b>${d.cat}</b> ${d.isOutside ? "🎄" : "🏠"}</span>
+                                    <span style="white-space: nowrap;"><b>${getCatAccusative(d.cat)}</b> ${d.isOutside ? "🎄" : "🏠"}</span>
                                 </div>
                                 <div class="log-time">${dayStr} в ${timeStr}</div>
                             </div>`;
@@ -708,14 +716,14 @@
                 card.className = "cat-card outside";
                 badge.innerText = "На улице";
                 btn.innerText = "Впустить домой 🏠";
-                info.innerHTML = `${actionLabel}: <b>${data.user}</b>`;
+                info.innerHTML = `${actionLabel} - <b>${data.user}</b>`;
                 timer.style.display = "block";
                 startTimer(cat, data.lastChange);
             } else {
                 card.className = "cat-card home";
                 badge.innerText = "Дома";
                 btn.innerText = "Выпустить гулять 🎄";
-                info.innerHTML = `${actionLabel}: <b>${data.user}</b>`;
+                info.innerHTML = `${actionLabel} - <b>${data.user}</b>`;
                 timer.style.display = "none";
                 stopTimer(cat);
                 timer.innerText = "00:00:00";
@@ -757,9 +765,10 @@
                 const dayStr = dateObj.toLocaleDateString([], { day: 'numeric', month: 'numeric' });
 
                 const actionStr = getActionWord(newStatus, userName, currentUser.email, false);
+                const catAccusative = getCatAccusative(catName);
                 const emoji = newStatus ? "🎄" : "🏠";
 
-                const tgMessage = `<b>${userName}</b> ${actionStr}: <b>${catName}</b> ${emoji}\n${dayStr} в ${timeStr}\n\n<a href="${APP_URL}">Кото-Трекер</a>`;
+                const tgMessage = `<b>${userName}</b> ${actionStr} <b>${catAccusative}</b> ${emoji}\n${dayStr} в ${timeStr}\n\n<a href="${APP_URL}">Кото-Трекер</a>`;
 
                 sendTelegramNotification(tgMessage, userName, currentUser.email);
 
