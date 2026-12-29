@@ -6,7 +6,7 @@
     <meta name="theme-color" id="theme-color-meta" content="#f4f6f8">
     <title>Кото-Трекер</title>
     <link rel="manifest" href="/CatTracker/manifest.json">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐾</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>❄️</text></svg>">
     <style>
         :root {
             color-scheme: light;
@@ -335,7 +335,7 @@
 <body>
 
     <div id="loader">
-        <div class="loader-icon">🐈</div>
+        <div class="loader-icon">🦌</div>
         <div>Загрузка...</div>
     </div>
 
@@ -350,7 +350,7 @@
     </div>
 
     <div id="app" style="display:none; width: 100%; flex-direction: column; align-items: center;">
-        <h1>🐈 Кото-Трекер 🏠</h1>
+        <h1>🦌 Кото-Трекер 🏠</h1>
 
         <div class="subtitle" id="welcome-text">Загрузка...</div>
 
@@ -558,7 +558,7 @@
                             <div class="timer-display" id="timer-${cat}" style="display: none;">00:00:00</div>
                             <div class="meta-info" id="info-${cat}">⏳ Секунду...</div>
                             <button class="main-btn" id="btn-${cat}" onclick="handleToggle('${cat}')">
-                                Выпустить гулять 🌳
+                                Выпустить гулять 🎄
                             </button>
                         </div>
                     `;
@@ -587,7 +587,7 @@
                             <div class="log-item">
                                 <div class="log-text">
                                     <b>${d.user}</b> ${d.isOutside ? "выпустил(а)" : "впустил(а)"} 
-                                    <span style="white-space: nowrap;"><b>${d.cat}</b> ${d.isOutside ? "🌳" : "🏠"}</span>
+                                    <span style="white-space: nowrap;"><b>${d.cat}</b> ${d.isOutside ? "🎄" : "🏠"}</span>
                                 </div>
                                 <div class="log-time">${dayStr} в ${timeStr}</div>
                             </div>`;
@@ -623,7 +623,7 @@
             } else {
                 card.className = "cat-card home";
                 badge.innerText = "Дома";
-                btn.innerText = "Выпустить гулять 🌳";
+                btn.innerText = "Выпустить гулять 🎄";
                 info.innerHTML = `Впустил(а): <b>${data.user}</b>`;
                 timer.style.display = "none";
                 stopTimer(cat);
@@ -666,7 +666,7 @@
                 const dayStr = dateObj.toLocaleDateString([], { day: 'numeric', month: 'numeric' });
 
                 const actionStr = newStatus ? "выпустил(а)" : "впустил(а)";
-                const emoji = newStatus ? "🌳" : "🏠";
+                const emoji = newStatus ? "🎄" : "🏠";
 
                 const tgMessage = `<b>${userName}</b> ${actionStr}: <b>${catName}</b> ${emoji}\n${dayStr} в ${timeStr}\n\n<a href="${APP_URL}">Кото-Трекер</a>`;
 
